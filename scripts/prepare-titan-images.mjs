@@ -83,8 +83,9 @@ async function prepare(image) {
 let next = 0;
 let completed = 0;
 let failed = 0;
+let gatewayThrottled = false;
 await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
-  while (next < queue.length) {
+  while (!gatewayThrottled && next < queue.length) {
     const image = queue[next++];
     try {
       await prepare(image);
@@ -92,9 +93,11 @@ await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, as
       if (completed % 100 === 0) console.log(`${completed}/${queue.length} ready`);
     } catch (error) {
       failed++;
+      if (error.message.includes('HTTP 429')) gatewayThrottled = true;
       console.error(`${image.cid}: ${error.stderr?.trim() || error.message}`);
     }
   }
 }));
 console.log(`${completed}/${queue.length} unique images ready, ${failed} failed`);
+if (gatewayThrottled) console.error('Gateway rate limit reached. Resume after the limit resets or use a gateway approved for the bulk download.');
 if (failed) process.exitCode = 1;
