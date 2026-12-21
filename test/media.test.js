@@ -1,8 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchValidatedImage, normalizeGatewayHost, parseIpfsIdentity, resolveIpfsImageUrl } from '../src/media.js';
+import { fetchValidatedImage, normalizeGatewayHost, parseIpfsIdentity, resolveIpfsImageUrl, titanImageKey } from '../src/media.js';
 
 const cid = 'QmeiC8Hyv8juMEVK5gZHZVcw9VomyLgNGeBh2U6iPLk1eh';
+
+test('R2 keys are versioned and path-based IPFS images retain gateway delivery', () => {
+  const direct = parseIpfsIdentity(`ipfs://${cid}`);
+  assert.equal(titanImageKey(direct, 640), `v1/640/${cid}.webp`);
+  assert.equal(titanImageKey(direct, 800), null);
+  assert.equal(titanImageKey(parseIpfsIdentity(`ipfs://${cid}/portrait.jpg`), 640), null);
+});
 
 test('IPFS resolution preserves canonical identity and replaces only the gateway host', () => {
   const asset = { imageUri: `ipfs://${cid}/portraits/Titan One.jpg`, imageCid: cid };

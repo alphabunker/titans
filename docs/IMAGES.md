@@ -20,7 +20,8 @@ gateway URL is delivery configuration and never replaces the canonical URI.
 
 The client fetches visible media as blobs so it can validate MIME and byte
 limits before display. Object URLs are revoked after the browser decodes the
-image.
+image. When a verified image host is configured at build time, eligible images
+use direct WebP URLs first and fall back to this IPFS path on load errors.
 
 ## Configuration and secrets
 
@@ -38,18 +39,36 @@ authorized to maintain that content, the approving owner, the intended
 retention period, and the removal process. Pinning improves availability; it
 does not change the on-chain CID or grant content rights.
 
-## R2 mirror/cache triggers
+## R2 image cache
 
-Do not bulk-copy the 6,500 originals to R2 initially. Reconsider an authorized
-mirror or bounded cache when measured evidence shows one of these conditions:
+Use a separate R2 bucket for the authorized public WebP derivatives. The
+snapshot bucket remains private. The image job deduplicates by CID, uses
+immutable `v1/<width>/<cid>.webp` keys, and resumes from existing files.
+The original artwork remains available via its on-chain IPFS link.
 
-- repeated gateway errors or p95 image latency outside the launch objective;
-- Pinata request, bandwidth, storage, or file usage reaches 80% of allowance;
-- origin restrictions cannot support local, preview, and production safely;
-- availability requires a second independently operated delivery path.
+1. With FFmpeg and `cwebp` installed, prepare images from the active canonical
+   snapshot. Use `--limit 3` with a separate output directory for a smoke test.
 
-Any mirror must retain CID-to-object provenance, validate MIME and maximum
-size before storage, use immutable cache keys, and document deletion rights.
+   ```sh
+   node scripts/prepare-titan-images.mjs --input /path/to/active-snapshot.json
+   ```
+
+2. Upload finished variants to the preview bucket using the existing Wrangler
+   login. The uploader records successful writes locally so interrupted runs
+   can resume. With `--expected 19482` it follows the encoder until it has
+   uploaded all three sizes for the 6,494 distinct CIDs in the preview snapshot.
+
+   ```sh
+   node scripts/upload-titan-images.mjs
+   ```
+
+3. The pull-request preview requests WebPs from its own `/media/` route. The
+   Pages Function reads the private bucket, caches successful responses on the
+   edge, and sets an immutable browser cache header. While the upload is in
+   progress, missing WebPs fall back to the original IPFS images.
+4. For other deployments, opt in by setting `TITANS_IMAGE_CACHE=enabled`
+   when building with an appropriate R2 binding. An empty setting uses IPFS
+   delivery directly.
 
 ## Validation
 

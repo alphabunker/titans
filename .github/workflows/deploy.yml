@@ -35,6 +35,8 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+        env:
+          TITANS_IMAGE_CACHE: ${{ github.event_name == 'pull_request' && 'enabled' || vars.TITANS_IMAGE_CACHE }}
       - run: npm run scan:secrets
       - uses: actions/upload-artifact@v4
         with:

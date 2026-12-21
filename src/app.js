@@ -38,8 +38,8 @@ const formatDate = value => new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium', timeStyle: 'short',
 }).format(new Date(value));
 
-function art(item) {
-  return createTitanImage(item, mediaConfig);
+function art(item, detail = false) {
+  return createTitanImage(item, { ...mediaConfig, detail });
 }
 
 function mediaProvenance(item) {
@@ -66,7 +66,7 @@ function showDetail(item) {
   for (const [key, value] of Object.entries(item.traits)) traits.append(el('dt', key), el('dd', value));
   const provenance = el('p', `${item.metadataStandard} metadata · ${item.source.provider} · retrieved ${formatDate(item.source.retrievedAt)}`, 'detail-provenance');
   const identity = el('p', item.number ? `Titan #${item.number}` : 'Titan number unavailable', 'muted');
-  const children = [art(item), el('div', 'VERIFIED COLLECTION NFT', 'eyebrow'), title, provenance, identity, traits];
+  const children = [art(item, true), el('div', 'VERIFIED COLLECTION NFT', 'eyebrow'), title, provenance, identity, traits];
   const media = mediaProvenance(item);
   if (media) children.push(media);
   content.replaceChildren(...children);

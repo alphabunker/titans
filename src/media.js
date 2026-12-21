@@ -60,11 +60,19 @@ export async function fetchValidatedImage(url, {
 export function readMediaConfig(root = document) {
   return {
     gatewayHost: normalizeGatewayHost(root.querySelector('meta[name="titans-ipfs-gateway"]')?.content),
+    useImageCache: root.querySelector('meta[name="titans-image-cache"]')?.content === 'enabled',
   };
+}
+
+export function titanImageKey({ cid, path }, width) {
+  if (path || !CID_PATTERN.test(cid) || ![320, 640, 1200].includes(width)) return null;
+  return `v1/${width}/${cid}.webp`;
 }
 
 export function createTitanImage(asset, {
   gatewayHost = DEFAULT_GATEWAY_HOST,
+  useImageCache = false,
+  detail = false,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   maxBytes = DEFAULT_MAX_BYTES,
   fetchImpl = globalThis.fetch,
@@ -105,50 +113,62 @@ export function createTitanImage(asset, {
   caption.textContent = `Original image ${identity.imageUri}; IPFS CID ${identity.cid}`;
   figure.append(caption);
 
-  let started = false;
-  const load = async () => {
-    if (started) return;
-    started = true;
+  const unavailable = () => {
+    figure.className = 'titan-media is-unavailable';
+    figure.setAttribute('aria-busy', 'false');
+    fallback.setAttribute('aria-label', 'Titan image unavailable');
+    fallbackLabel.textContent = 'IMAGE UNAVAILABLE';
+  };
+  const display = (url, { srcset, revoke = () => {}, onError = unavailable } = {}) => {
+    const image = document.createElement('img');
+    image.alt = asset?.displayName || asset?.name ? `${asset.displayName ?? asset.name}, House of Titans NFT` : 'House of Titans NFT';
+    image.width = 800;
+    image.height = 800;
+    image.loading = detail ? 'eager' : 'lazy';
+    image.decoding = 'async';
+    image.addEventListener('load', () => {
+      revoke();
+      figure.className = 'titan-media is-ready';
+      figure.setAttribute('aria-busy', 'false');
+    }, { once: true });
+    image.addEventListener('error', () => {
+      revoke();
+      image.remove();
+      onError();
+    }, { once: true });
+    if (srcset) image.srcset = srcset;
+    image.src = url;
+    figure.prepend(image);
+  };
+
+  const loadOriginal = async () => {
     try {
       const { blob } = await fetchValidatedImage(identity.url, { fetchImpl, timeoutMs, maxBytes });
       const objectUrl = createObjectURL(blob);
-      const image = document.createElement('img');
-      image.alt = asset?.displayName || asset?.name ? `${asset.displayName ?? asset.name}, House of Titans NFT` : 'House of Titans NFT';
-      image.width = 800;
-      image.height = 800;
-      image.loading = 'lazy';
-      image.decoding = 'async';
-      image.addEventListener('load', () => {
-        revokeObjectURL(objectUrl);
-        figure.className = 'titan-media is-ready';
-        figure.setAttribute('aria-busy', 'false');
-      }, { once: true });
-      image.addEventListener('error', () => {
-        revokeObjectURL(objectUrl);
-        image.remove();
-        figure.className = 'titan-media is-unavailable';
-        fallback.setAttribute('aria-label', 'Titan image unavailable');
-        fallbackLabel.textContent = 'IMAGE UNAVAILABLE';
-      }, { once: true });
-      image.src = objectUrl;
-      figure.prepend(image);
+      display(objectUrl, { revoke: () => revokeObjectURL(objectUrl) });
     } catch {
-      figure.className = 'titan-media is-unavailable';
-      figure.setAttribute('aria-busy', 'false');
-      fallback.setAttribute('aria-label', 'Titan image unavailable');
-      fallbackLabel.textContent = 'IMAGE UNAVAILABLE';
+      unavailable();
     }
   };
+
+  if (useImageCache && titanImageKey(identity, 320)) {
+    const url = width => `/media/${titanImageKey(identity, width)}`;
+    display(url(detail ? 1200 : 320), {
+      srcset: detail ? undefined : `${url(320)} 1x, ${url(640)} 2x`,
+      onError: loadOriginal,
+    });
+    return figure;
+  }
 
   if (typeof intersectionObserver === 'function') {
     const observer = new intersectionObserver(entries => {
       if (!entries.some(entry => entry.isIntersecting)) return;
       observer.disconnect();
-      load();
+      loadOriginal();
     }, { rootMargin: '300px 0px' });
     observer.observe(figure);
   } else {
-    queueMicrotask(load);
+    queueMicrotask(loadOriginal);
   }
   return figure;
 }

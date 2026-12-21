@@ -16,6 +16,10 @@
     {
       "binding": "SNAPSHOTS",
       "bucket_name": "titans-snapshots-preview"
+    },
+    {
+      "binding": "TITAN_IMAGES",
+      "bucket_name": "titans-images-preview"
     }
   ]
 }
