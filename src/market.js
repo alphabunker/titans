@@ -5,7 +5,7 @@ export const formatAda = number => `${adaFormat.format(number)} ADA`;
 const minimumDiscount = .10;
 const minimumClassSales = 3;
 const minimumTraitListings = 2;
-const excludedTraitCategories = new Set(['Class', 'House', 'Background']);
+const excludedTraitCategories = new Set(['class', 'house', 'background', 'type', 'trait count']);
 
 export function listingUrl(id) {
   return `https://www.wayup.io/collection/${COLLECTION_POLICY_ID}/asset/${encodeURIComponent(id.slice(COLLECTION_POLICY_ID.length))}`;
@@ -19,7 +19,7 @@ function median(numbers) {
 
 function countedTraits(item, traitCounts) {
   return Object.entries(item.traits).flatMap(([category, value]) => {
-    if (excludedTraitCategories.has(category) || /^none$/i.test(value)) return [];
+    if (excludedTraitCategories.has(category.toLowerCase()) || /^none$/i.test(value)) return [];
     const count = traitCounts[category]?.[value];
     return count ? [{ category, value, count }] : [];
   });
