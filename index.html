@@ -116,17 +116,17 @@
       </section>
       <section id="fortress-market" class="fortress-market" aria-labelledby="market-title">
         <div class="market-heading">
-          <div><h2 id="market-title">The <em>Fortress Market.</em></h2><p>Explore listed Titans by rarity or asking price and compare them with the market.</p></div>
+          <div><h2 id="market-title">The <em>Fortress Market.</em></h2><p>Find Titans listed below the going price for a matching trait in their class.</p></div>
           <a class="market-jump" href="https://www.wayup.io/collection/53d6297f4ede5cd3bfed7281b73fad3dac8dc86a950f7454d84c16ad" target="_blank" rel="noopener noreferrer">Browse Wayup</a>
         </div>
         <div class="market-controls" hidden>
           <label><span>Class</span> <select id="market-class"><option value="">All classes</option></select></label>
-          <label><span>Sort by</span> <select id="market-order"><option value="rarest">Rarest listed</option><option value="highest">Highest asking price</option><option value="lowest">Lowest asking price</option><option value="newest">Recently listed</option></select></label>
+          <label><span>Sort by</span> <select id="market-order"><option value="best">Biggest discount</option><option value="rarest">Rarest listed</option><option value="highest">Highest asking price</option><option value="lowest">Lowest asking price</option><option value="newest">Recently listed</option></select></label>
         </div>
         <p id="market-status" class="market-status" role="status">Checking active listings…</p>
         <div id="market-cards" class="market-cards"></div>
         <button id="market-more" class="secondary-action" type="button" hidden>Show more listings</button>
-        <p id="market-source" class="market-source" hidden>Market data and rarity ranks from <a href="https://realtap.app/developers" target="_blank" rel="noopener noreferrer">Realtap</a>. Class sale medians use at least three indexed sales in the past 90 days. Uniqueness shows the share of scored Titans with more common traits on average. Class, House, and empty traits are excluded.</p>
+        <p id="market-source" class="market-source" hidden>Market data and ranks from <a href="https://realtap.app/developers" target="_blank" rel="noopener noreferrer">Realtap</a>. Value picks are at least 10% below the next matching trait ask in their class, with at least two other asks. Prices must also fit the lower quarter of class asks and stay at or below the class sale median. A lower matching trait sale median caps the comparison when available. Medians require three distinct Titans sold in the past 90 days. Uniqueness compares average trait rarity across the collection.</p>
       </section>
     </div>
 

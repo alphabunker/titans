@@ -14,12 +14,13 @@ function el(tag, className, text) {
 }
 
 function comparison(entry, market) {
-  const sales = market.classSales.get(entry.className);
+  const deal = entry.deal;
   const rows = [
     ['Asking price', entry.price],
+    [deal.usesSales ? 'Trait sale median' : 'Next trait ask', deal.benchmark],
     ['Class floor', market.floorsByClass.get(entry.className)],
     ['Collection floor', market.floor],
-    [`Class sale median · ${sales?.count} sales`, sales?.median],
+    [`Class sale median · ${deal.classSaleCount} sales`, deal.classMedian],
   ].filter(([, amount]) => Number.isFinite(amount));
   const largest = Math.max(...rows.map(([, amount]) => amount));
   const list = el('dl', 'market-comparison');
@@ -46,6 +47,22 @@ function rankTile(label, value, caption) {
   return tile;
 }
 
+function pricePanel(entry) {
+  const panel = el('div', 'market-card-ask');
+  const ask = el('dl');
+  ask.append(el('dt', null, 'Listed for'), el('dd', null, formatAda(entry.price)));
+  const { trait, benchmark, discount, usesSales, comparableCount } = entry.deal;
+  const value = el('div', 'market-deal');
+  const percent = el('strong', null, `−${percentFormat.format(discount)}`);
+  const label = usesSales ? `Below ${trait.value} sale median` : `Below next ${trait.value} ask`;
+  const detail = el('div', 'market-deal-detail');
+  detail.append(el('span', null, label), el('small', null,
+    `${formatAda(benchmark)} · ${comparableCount} ${usesSales ? 'sales' : 'other asks'}`));
+  value.append(percent, detail);
+  panel.append(ask, value);
+  return panel;
+}
+
 function listingCard(entry, market, makeImage, showDetail) {
   const card = el('article', 'market-card');
   const profile = el('div', 'market-card-profile');
@@ -69,15 +86,7 @@ function listingCard(entry, market, makeImage, showDetail) {
   if (origin.length) identity.append(el('p', 'market-origin', origin.join(' · ')));
   const label = entry.item.number ? `#${entry.item.number} ${entry.item.name}` : entry.item.name;
   identity.append(el('h3', null, label));
-  const ask = el('dl', 'market-card-ask');
-  ask.append(el('dt', null, 'Listed for'), el('dd', null, formatAda(entry.price)));
-  content.append(identity, ask, comparison(entry, market));
-  const sales = market.classSales.get(entry.className);
-  if (sales && entry.price !== sales.median) {
-    const difference = Math.abs(entry.price / sales.median - 1) * 100;
-    const direction = entry.price < sales.median ? 'below' : 'above';
-    content.append(el('p', 'market-benchmark-note', `${difference.toLocaleString(undefined, { maximumFractionDigits: 1 })}% ${direction} the recorded class sale median`));
-  }
+  content.append(identity, pricePanel(entry), comparison(entry, market));
   const actions = el('div', 'market-card-actions');
   const link = el('a', 'market-listing-link', 'View on Wayup');
   link.href = listingUrl(entry.id);
@@ -90,7 +99,7 @@ function listingCard(entry, market, makeImage, showDetail) {
   if (entry.highlights.length) {
     const traits = el('ul', 'market-traits');
     for (const trait of entry.highlights) {
-      const tag = el('li');
+      const tag = el('li', trait === entry.deal.trait ? 'market-deal-trait' : null);
       tag.append(
         el('strong', null, trait.value),
         el('small', null, `${trait.category} · ${trait.count.toLocaleString()} in collection`),
@@ -117,10 +126,12 @@ export function mountMarket({ getCollection, makeImage, showDetail }) {
   let loading = false;
 
   function render() {
-    const rows = filterMarket(market.entries, filter.value, sort.value);
+    const classEntries = market.entries.filter(entry => !filter.value || entry.className === filter.value);
+    const rows = filterMarket(classEntries.filter(entry => entry.deal), '', sort.value);
     const displayed = rows.slice(0, visible);
-    const message = rows.length ? `${rows.length.toLocaleString()} active in this feed · Checked ${dateFormat.format(checkedAt)}`
-      : 'No active listings match this class.';
+    const count = rows.length === 1 ? '1 value pick' : `${rows.length.toLocaleString()} value picks`;
+    const message = rows.length ? `${count} from ${classEntries.length.toLocaleString()} active listings · Checked ${dateFormat.format(checkedAt)}`
+      : `No listings meet the value criteria${filter.value ? ' in this class' : ' right now'}.`;
     status.textContent = message;
     const fragment = document.createDocumentFragment();
     for (const entry of displayed) {

@@ -2,6 +2,9 @@ import { COLLECTION_POLICY_ID, COLLECTION_SIZE } from './contracts.js';
 
 const adaFormat = new Intl.NumberFormat('en', { maximumFractionDigits: 6 });
 export const formatAda = number => `${adaFormat.format(number)} ADA`;
+const minimumDiscount = .10;
+const minimumClassSales = 3;
+const minimumTraitListings = 2;
 
 export function listingUrl(id) {
   return `https://www.wayup.io/collection/${COLLECTION_POLICY_ID}/asset/${encodeURIComponent(id.slice(COLLECTION_POLICY_ID.length))}`;
@@ -19,6 +22,37 @@ function countedTraits(item, traitCounts) {
     const count = traitCounts[category]?.[value];
     return count ? [{ category, value, count }] : [];
   });
+}
+
+function bestTraitDeal(entry, traits, classListings, classTrades) {
+  const listings = classListings.filter(peer => peer.id !== entry.id);
+  const sales = classTrades.filter(peer => peer.id !== entry.id);
+  if (listings.length < 3 || sales.length < minimumClassSales) return null;
+
+  const classMedian = median(sales.map(peer => peer.price));
+  const classAsks = listings.map(peer => peer.price).sort((a, b) => a - b);
+  const lowerQuartile = classAsks[Math.floor((classAsks.length - 1) / 4)];
+  if (entry.price > Math.min(classMedian, lowerQuartile)) return null;
+
+  const candidates = [];
+  for (const trait of traits) {
+    const hasTrait = peer => peer.item.traits[trait.category] === trait.value;
+    const matchingListings = listings.filter(hasTrait);
+    if (matchingListings.length < minimumTraitListings) continue;
+    const nextAsk = Math.min(...matchingListings.map(peer => peer.price));
+    const matchingSales = sales.filter(hasTrait);
+    const saleMedian = matchingSales.length >= minimumClassSales ? median(matchingSales.map(peer => peer.price)) : Infinity;
+    const benchmark = Math.min(nextAsk, saleMedian);
+    if (entry.price > benchmark * (1 - minimumDiscount)) continue;
+    const usesSales = saleMedian < nextAsk;
+    candidates.push({
+      trait, benchmark, discount: (benchmark - entry.price) / benchmark, usesSales,
+      comparableCount: usesSales ? matchingSales.length : matchingListings.length,
+    });
+  }
+  const best = candidates.sort((a, b) => b.discount - a.discount || b.comparableCount - a.comparableCount
+    || a.trait.count - b.trait.count || a.trait.category.localeCompare(b.trait.category))[0];
+  return best ? { ...best, classMedian, classSaleCount: sales.length } : null;
 }
 
 export function rankTraitUniqueness(itemsById, traitCounts) {
@@ -48,33 +82,46 @@ export function rankTraitUniqueness(itemsById, traitCounts) {
 export function summarizeMarket(feed, itemsById, traitCounts) {
   const entries = [];
   const floorsByClass = new Map();
+  const listingsByClass = new Map();
   const salesByClass = new Map();
   const uniqueness = itemsById.size === COLLECTION_SIZE ? rankTraitUniqueness(itemsById, traitCounts) : null;
   for (const sale of feed.sales ?? []) {
-    const className = itemsById.get(sale.id)?.traits.Class;
+    const item = itemsById.get(sale.id);
+    const className = item?.traits.Class;
     if (!className) continue;
-    if (!salesByClass.has(className)) salesByClass.set(className, []);
-    salesByClass.get(className).push(sale.price);
+    if (!salesByClass.has(className)) salesByClass.set(className, new Map());
+    const sales = salesByClass.get(className);
+    if (!sales.has(sale.id)) sales.set(sale.id, { ...sale, item });
   }
   let floor = Infinity;
   for (const listing of feed.listings) {
     const item = itemsById.get(listing.id);
     if (!item) continue;
     const className = item.traits.Class;
-    const highlights = countedTraits(item, traitCounts)
-      .sort((a, b) => a.count - b.count || a.category.localeCompare(b.category)).slice(0, 4);
-
+    const entry = { ...listing, item, className, uniqueness: uniqueness?.get(listing.id) ?? null };
     floor = Math.min(floor, listing.price);
-    if (className) floorsByClass.set(className, Math.min(floorsByClass.get(className) ?? Infinity, listing.price));
-    entries.push({ ...listing, item, className, highlights, uniqueness: uniqueness?.get(listing.id) ?? null });
+    if (className) {
+      floorsByClass.set(className, Math.min(floorsByClass.get(className) ?? Infinity, listing.price));
+      if (!listingsByClass.has(className)) listingsByClass.set(className, []);
+      listingsByClass.get(className).push(entry);
+    }
+    entries.push(entry);
   }
-  const classSales = new Map([...salesByClass].filter(([, sales]) => sales.length >= 3)
-    .map(([className, sales]) => [className, { median: median(sales), count: sales.length }]));
-  return { entries, floor: Number.isFinite(floor) ? floor : null, floorsByClass, classSales };
+  for (const entry of entries) {
+    const traits = countedTraits(entry.item, traitCounts);
+    const sales = [...(salesByClass.get(entry.className)?.values() ?? [])];
+    entry.deal = bestTraitDeal(entry, traits, listingsByClass.get(entry.className) ?? [], sales);
+    const highlights = traits.sort((a, b) => a.count - b.count || a.category.localeCompare(b.category));
+    entry.highlights = entry.deal
+      ? [entry.deal.trait, ...highlights.filter(trait => trait !== entry.deal.trait)].slice(0, 4)
+      : highlights.slice(0, 4);
+  }
+  return { entries, floor: Number.isFinite(floor) ? floor : null, floorsByClass };
 }
 
 export function filterMarket(entries, className, order) {
   const comparable = {
+    best: (a, b) => (b.deal?.discount ?? 0) - (a.deal?.discount ?? 0),
     highest: (a, b) => b.price - a.price,
     lowest: (a, b) => a.price - b.price,
     newest: (a, b) => (Date.parse(b.listedAt) || 0) - (Date.parse(a.listedAt) || 0),

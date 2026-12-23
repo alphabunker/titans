@@ -36,11 +36,45 @@ test('market keeps asks, rarity, floors and observed sales distinct', () => {
   const market = summarizeMarket(feed, items, { Face: { Skull: 14 } });
   assert.equal(market.floor, 180);
   assert.equal(market.floorsByClass.get('Mystic'), 270);
-  assert.deepEqual(market.classSales.get('Royal'), { median: 160, count: 3 });
+  assert.equal(market.entries[0].deal, null);
   assert.equal(market.entries[0].highlights[0].count, 14);
   assert.equal(filterMarket(market.entries, '', 'highest')[0].id, id(2));
   assert.equal(filterMarket(market.entries, '', 'rarest')[0].id, id(1));
   assert.deepEqual(filterMarket(market.entries, 'Mystic', 'rarest').map(entry => entry.id), [id(2)]);
+});
+
+test('market picks the best supported trait and caps the discount using matching sales', () => {
+  const items = new Map(Array.from({ length: 10 }, (_, index) => {
+    const number = index + 1;
+    const traits = { Class: 'Military' };
+    if ([1, 2, 3, 7, 8, 9].includes(number)) traits.Head = 'Captain';
+    if ([1, 4, 5].includes(number)) traits.Outfit = 'Tunic';
+    if ([1, 6].includes(number)) traits.Hand = 'One-Off';
+    return [id(number), { id: id(number), number, traits }];
+  }));
+  const listings = [100, 180, 190, 120, 140, 500].map((price, index) => ({ id: id(index + 1), price }));
+  const sales = [130, 150, 300, 140].map((price, index) => ({ id: id(index + 7), price }));
+  const counts = { Head: { Captain: 20 }, Outfit: { Tunic: 25 }, Hand: { 'One-Off': 2 } };
+  const entries = summarizeMarket({ listings, sales }, items, counts).entries;
+  assert.deepEqual(entries[0].deal, {
+    trait: { category: 'Head', value: 'Captain', count: 20 },
+    benchmark: 150, discount: 1 / 3, usesSales: true, comparableCount: 3, classMedian: 145, classSaleCount: 4,
+  });
+  assert.equal(entries[0].highlights[0].value, 'Captain');
+  assert.equal(entries[1].deal, null);
+
+  const lowerSales = [{ id: id(7), price: 89 }, { id: id(8), price: 90 }, { id: id(9), price: 94 }];
+  assert.equal(summarizeMarket({ listings, sales: lowerSales }, items, counts).entries[0].deal, null);
+  assert.equal(summarizeMarket({ listings, sales: [sales[0], sales[0], sales[1]] }, items, counts).entries[0].deal, null);
+});
+
+test('market sales used for benchmarks skip transactions with multiple collection trades', async () => {
+  const time = new Date().toISOString();
+  const trade = (n, txHash) => ({ asset: { unit: id(n) }, price: 70, txHash, time });
+  const fetchImpl = async url => Response.json({ items: url.pathname.endsWith('/trades')
+    ? [trade(1, 'one'), trade(2, 'bundle'), trade(3, 'bundle'), trade(4, undefined)] : [] });
+  const response = await handleMarketRequest({ request: new Request('https://example.com/api/market'), fetchImpl });
+  assert.deepEqual((await response.json()).sales, [{ id: id(1), price: 70 }]);
 });
 
 test('market uniqueness compares all scored Titans and gives equal scores the same rank', () => {

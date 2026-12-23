@@ -55,12 +55,18 @@ async function loadListings(fetchImpl) {
 }
 
 async function loadSales(fetchImpl, fetchedAt) {
-  const data = await readMarketPage('trades', { limit: '200', fields: 'asset.unit,price,time' }, fetchImpl);
+  const data = await readMarketPage('trades', { limit: '200', fields: 'asset.unit,price,time,txHash' }, fetchImpl);
   const cutoff = fetchedAt - 90 * 86_400_000;
+  const transactionCounts = new Map();
+  for (const row of data.items) {
+    if (typeof row?.txHash !== 'string') continue;
+    transactionCounts.set(row.txHash, (transactionCounts.get(row.txHash) ?? 0) + 1);
+  }
   return data.items.flatMap(row => {
     const id = row?.asset?.unit;
     const time = typeof row?.time === 'string' ? Date.parse(row.time) : NaN;
     if (!validAsset(id) || !validPrice(row.price) || !Number.isFinite(time) || time < cutoff || time > fetchedAt) return [];
+    if (transactionCounts.get(row.txHash) !== 1) return [];
     return [{ id, price: row.price }];
   });
 }
