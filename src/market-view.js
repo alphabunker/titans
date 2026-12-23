@@ -1,5 +1,5 @@
 import { COLLECTION_SIZE } from './contracts.js';
-import { filterMarket, formatAda, listingUrl, MARKET_MINT_PRICE, summarizeMarket, TITAN_EARNED_BY_CLASS } from './market.js';
+import { filterMarket, formatAda, MARKET_MINT_PRICE, summarizeMarket, TITAN_EARNED_BY_CLASS } from './market.js';
 
 const pageSize = 10;
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -49,14 +49,15 @@ function statTile(label, value, caption, className) {
 function listingStats(entry) {
   const stats = el('dl', 'market-card-stats');
   const mintDifference = MARKET_MINT_PRICE - entry.price;
+  const mintPosition = mintDifference > 0 ? 'below' : mintDifference < 0 ? 'above' : 'at';
+  const mintLabel = mintPosition === 'at' ? 'At mint price' : `ADA ${mintPosition} mint`;
   stats.append(
     statTile('Rarity rank', entry.rank ? `#${entry.rank.toLocaleString()}` : '—',
       entry.rank ? `Top ${percentFormat.format(entry.rank / COLLECTION_SIZE)}` : 'Unavailable'),
     statTile('Uniqueness', entry.uniqueness ? percentFormat.format(entry.uniqueness.shareWithLowerScore) : '—',
       entry.uniqueness ? `#${entry.uniqueness.rank.toLocaleString()} trait rank` : 'Unavailable'),
-    statTile(mintDifference < 0 ? 'ADA above mint' : 'ADA below mint', formatAda(Math.abs(mintDifference)),
-      `${formatAda(MARKET_MINT_PRICE)} mint`),
-    statTile('$TITAN earned', TITAN_EARNED_BY_CLASS[entry.className] ?? '—', 'Class amount'),
+    statTile(mintLabel, formatAda(Math.abs(mintDifference)), `${formatAda(MARKET_MINT_PRICE)} mint`, `market-mint-${mintPosition}`),
+    statTile('$TITAN earned', TITAN_EARNED_BY_CLASS[entry.className] ?? '—', 'Per month'),
     statTile('Deal grade', entry.deal.grade, null, 'market-grade'),
   );
   return stats;
@@ -91,13 +92,6 @@ function listingCard(entry, market, makeImage, showDetail) {
   const label = entry.item.number ? `#${entry.item.number} ${entry.item.name}` : entry.item.name;
   identity.append(el('h3', null, label));
   content.append(identity, pricePanel(entry), comparison(entry, market));
-  const actions = el('div', 'market-card-actions');
-  const link = el('a', 'market-listing-link', 'View on Wayup');
-  link.href = listingUrl(entry.id);
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  actions.append(link);
-  content.append(actions);
   card.append(artwork, content, listingStats(entry));
 
   if (entry.highlights.length) {
@@ -116,7 +110,7 @@ function listingCard(entry, market, makeImage, showDetail) {
 }
 
 export function mountMarket({ getCollection, makeImage, showDetail }) {
-  const section = $('#fortress-market');
+  const section = $('#market-deals-page');
   const controls = section.querySelector('.market-controls');
   const sort = $('#market-order');
   const filter = $('#market-class');
@@ -153,11 +147,13 @@ export function mountMarket({ getCollection, makeImage, showDetail }) {
     cards.replaceChildren();
     status.textContent = 'Checking active listings…';
     try {
-      const response = await fetch('/api/market', { signal: AbortSignal.timeout(40_000) });
+      const [response, { itemsById, traitCounts }] = await Promise.all([
+        fetch('/api/market', { signal: AbortSignal.timeout(40_000) }),
+        getCollection(),
+      ]);
       if (!response.ok) throw new Error('Market feed unavailable');
       const data = await response.json();
       checkedAt = new Date(data.checkedAt);
-      const { itemsById, traitCounts } = getCollection();
       if (!itemsById.size || !Number.isFinite(+checkedAt)) throw new Error('Collection data unavailable');
       market = summarizeMarket(data, itemsById, traitCounts);
       const selectedClass = filter.value;

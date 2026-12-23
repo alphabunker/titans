@@ -713,20 +713,26 @@ async function initialize() {
   }
 }
 
+const viewTitles = {
+  collection: 'House of Titans · Collection Insights',
+  fortress: 'The Fortress · House of Titans',
+  'market-deals': 'Market Deals · House of Titans',
+};
+
 function activateView() {
-  const market = location.hash === '#fortress-market';
-  const view = location.hash === '#fortress' || market ? 'fortress' : 'collection';
-  $('#collection-page').hidden = view !== 'collection';
-  $('#fortress-page').hidden = view !== 'fortress';
+  if (location.hash === '#fortress-market') {
+    history.replaceState(history.state, '', '#market-deals');
+  }
+  const route = location.hash.slice(1);
+  const view = Object.hasOwn(viewTitles, route) ? route : 'collection';
+  for (const page of document.querySelectorAll('.page-view')) page.hidden = page.id !== `${view}-page`;
   document.querySelectorAll('[data-view-link]').forEach(link => {
     if (link.dataset.viewLink === view) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
-  document.title = view === 'fortress' ? 'The Fortress · House of Titans' : 'House of Titans · Collection Insights';
-  if (view === 'fortress') {
-    renderWallets();
-    if (market) $('#fortress-market').scrollIntoView();
-  }
+  document.title = viewTitles[view];
+  if (view === 'fortress') renderWallets();
+  window.scrollTo(0, 0);
 }
 
 function setFortressBusy(busy) {
@@ -1273,10 +1279,14 @@ $('#refresh-portfolio').onclick = refreshFortressSession;
 $('#clear-portfolio').onclick = clearFortressSession;
 window.addEventListener('hashchange', activateView);
 
+const initialCollection = initialize();
 mountMarket({
-  getCollection: () => ({ itemsById, traitCounts }),
+  getCollection: async () => {
+    await initialCollection;
+    return { itemsById, traitCounts };
+  },
   makeImage: art,
   showDetail,
 });
-await initialize();
 activateView();
+await initialCollection;

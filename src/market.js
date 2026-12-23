@@ -1,4 +1,4 @@
-import { COLLECTION_POLICY_ID, COLLECTION_SIZE } from './contracts.js';
+import { COLLECTION_SIZE } from './contracts.js';
 
 const adaFormat = new Intl.NumberFormat('en', { maximumFractionDigits: 6 });
 export const formatAda = number => `${adaFormat.format(number)} ADA`;
@@ -15,10 +15,6 @@ const minimumDiscount = .10;
 const minimumClassSales = 3;
 const minimumTraitListings = 2;
 const excludedTraitCategories = new Set(['class', 'house', 'background', 'type', 'trait count']);
-
-export function listingUrl(id) {
-  return `https://www.wayup.io/collection/${COLLECTION_POLICY_ID}/asset/${encodeURIComponent(id.slice(COLLECTION_POLICY_ID.length))}`;
-}
 
 export function gradeMarketDeal(price, benchmark) {
   if (price <= benchmark * .60) return 'A';

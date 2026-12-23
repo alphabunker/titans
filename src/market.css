@@ -1,10 +1,7 @@
-.fortress-market {
-  margin: 3rem 0 2rem;
-  padding-top: 1.75rem;
-  border-top: 1px solid var(--line);
-  scroll-margin: 1.25rem;
+.market-page {
+  min-height: 70vh;
+  padding: clamp(.5rem, 2vw, 1.5rem) 0 2rem;
 }
-.fortress-market:target:has(.market-cards:empty) { min-height: 100svh; }
 .market-heading, .market-controls {
   display: flex;
   align-items: center;
@@ -12,11 +9,12 @@
   gap: 1rem;
   flex-wrap: wrap;
 }
-.market-heading h2 {
+.market-heading h1 {
   margin: 0 0 .5rem;
-  font: normal clamp(2rem, 4vw, 3rem)/1.08 Georgia, serif;
+  font: normal clamp(2.3rem, 4.5vw, 3.4rem)/1.08 Georgia, serif;
+  letter-spacing: -.035em;
 }
-.market-heading h2 em, .market-jump { color: var(--accent); }
+.market-heading h1 em, .market-jump { color: var(--accent); }
 .market-heading p { margin: 0; color: var(--muted); }
 .market-jump { display: inline-block; padding: .45rem 0; text-underline-offset: .24em; font-size: .9rem; }
 .market-controls {
@@ -81,6 +79,11 @@
 .market-card-stats dd, .market-card-ask dd { margin: .2rem 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 .market-card-stats dd { font-size: .95rem; overflow-wrap: anywhere; }
 .market-card-stats small { display: block; margin-top: .18rem; color: var(--accent); font-size: .68rem; font-weight: 400; }
+.market-card-stats > .market-mint-below { border-color: #85c9a45c; }
+.market-card-stats > .market-mint-above { border-color: #ef8a905c; }
+.market-mint-below dd { color: #a6e6bf; }
+.market-mint-at dd { color: #fff; }
+.market-mint-above dd { color: #ffadb2; }
 .market-card-stats > .market-grade { border-color: #85c9a45c; background: #85c9a414; }
 .market-grade dd { color: #a6e6bf; }
 .market-card-ask { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .45rem; }
@@ -161,9 +164,6 @@
 .market-traits small { display: block; margin-top: .16rem; color: var(--muted); font-size: .68rem; }
 .market-traits .market-deal-trait { border-color: #85c9a45c; }
 .market-traits .market-deal-trait::before { background: #a6e6bf; }
-.market-card-actions { margin-top: auto; }
-.market-listing-link { display: inline-block; padding: .5rem .65rem; border: 1px solid var(--accent); color: var(--accent); text-decoration: none; font-size: .8rem; }
-.market-listing-link:hover { background: var(--bg); }
 #market-more { margin-top: 1rem; }
 @media (max-width: 1020px) { .market-cards { grid-template-columns: 1fr; } }
 @media (max-width: 460px) {

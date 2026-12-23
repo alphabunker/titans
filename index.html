@@ -19,6 +19,7 @@
     <nav class="site-nav" aria-label="Primary navigation">
       <a href="#collection" data-view-link="collection" aria-current="page">The Collection</a>
       <a href="#fortress" data-view-link="fortress">The Fortress</a>
+      <a href="#market-deals" data-view-link="market-deals">Market Deals</a>
     </nav>
     <span class="network">● CARDANO</span>
   </header>
@@ -58,7 +59,7 @@
           <span class="titan-rail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           <h1><span id="fortress-title-prefix">Enter the</span><strong>Fortress</strong></h1>
           <p>Beyond the gates, your Titans tell a deeper story—rare details, unexpected alliances, and the shape of your collection revealed.</p>
-          <a class="market-jump" href="#fortress-market">Browse the market</a>
+          <a class="market-jump" href="#market-deals">Browse the market</a>
         </div>
         <figure class="fortress-art">
           <img src="/src/assets/house-of-titans-fortress-v1.webp" width="1672" height="941" alt="A monumental purple-lit House of Titans fortress rising from a mountain valley." decoding="async" fetchpriority="high">
@@ -114,21 +115,22 @@
           <div id="mini-collections-content"></div>
         </section>
       </section>
-      <section id="fortress-market" class="fortress-market" aria-labelledby="market-title">
-        <div class="market-heading">
-          <div><h2 id="market-title">The <em>Fortress Market.</em></h2><p>Find Titans listed below the going price for a matching trait in their class.</p></div>
-          <a class="market-jump" href="https://www.wayup.io/collection/53d6297f4ede5cd3bfed7281b73fad3dac8dc86a950f7454d84c16ad" target="_blank" rel="noopener noreferrer">Browse Wayup</a>
-        </div>
-        <div class="market-controls" hidden>
-          <label><span>Class</span> <select id="market-class"><option value="">All classes</option></select></label>
-          <label><span>Sort by</span> <select id="market-order"><option value="best">Biggest discount</option><option value="rarest">Rarest listed</option><option value="highest">Highest asking price</option><option value="lowest">Lowest asking price</option><option value="newest">Recently listed</option></select></label>
-        </div>
-        <p id="market-status" class="market-status" role="status">Checking active listings…</p>
-        <div id="market-cards" class="market-cards"></div>
-        <button id="market-more" class="secondary-action" type="button" hidden>Show more listings</button>
-        <p id="market-source" class="market-source" hidden>Market data and ranks from <a href="https://realtap.app/developers" target="_blank" rel="noopener noreferrer">Realtap</a>. Value picks are at least 10% below the next matching trait listing in their class, with at least two other listings. Prices must also fit the lower quarter of class asks and stay at or below the class sale median. A lower matching trait sale median caps the comparison when available. Medians require three distinct Titans sold in the past 90 days. Trait comparisons and uniqueness exclude House, Background, Type, and Trait Count. Deal grades use the shown trait comparison. A starts at 40% below, B at 25%, and C at 10%.</p>
-      </section>
     </div>
+
+    <section id="market-deals-page" class="page-view market-page" aria-labelledby="market-title" hidden>
+      <div class="market-heading">
+        <div><h1 id="market-title">Market <em>Deals</em></h1><p>Find Titans listed below the going price for a matching trait in their class.</p></div>
+        <a class="market-jump" href="https://www.wayup.io/collection/53d6297f4ede5cd3bfed7281b73fad3dac8dc86a950f7454d84c16ad" target="_blank" rel="noopener noreferrer">Browse Wayup</a>
+      </div>
+      <div class="market-controls" hidden>
+        <label><span>Class</span> <select id="market-class"><option value="">All classes</option></select></label>
+        <label><span>Sort by</span> <select id="market-order"><option value="best">Biggest discount</option><option value="rarest">Rarest listed</option><option value="highest">Highest asking price</option><option value="lowest">Lowest asking price</option><option value="newest">Recently listed</option></select></label>
+      </div>
+      <p id="market-status" class="market-status" role="status">Checking active listings…</p>
+      <div id="market-cards" class="market-cards"></div>
+      <button id="market-more" class="secondary-action" type="button" hidden>Show more listings</button>
+      <p id="market-source" class="market-source" hidden>Market data and ranks from <a href="https://realtap.app/developers" target="_blank" rel="noopener noreferrer">Realtap</a>. Value picks are at least 10% below the next matching trait listing in their class, with at least two other listings. Prices must also fit the lower quarter of class asks and stay at or below the class sale median. A lower matching trait sale median caps the comparison when available. Medians require three distinct Titans sold in the past 90 days. Trait comparisons and uniqueness exclude House, Background, Type, and Trait Count. Deal grades use the shown trait comparison. A starts at 40% below, B at 25%, and C at 10%.</p>
+    </section>
 
     <footer><span>HOUSE OF TITANS</span><a href="https://www.wayup.io/collection/53d6297f4ede5cd3bfed7281b73fad3dac8dc86a950f7454d84c16ad" target="_blank" rel="noopener noreferrer">Collection on Wayup ↗</a></footer>
   </main>
