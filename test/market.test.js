@@ -50,17 +50,22 @@ test('market picks the best supported trait and caps the discount using matching
     if ([1, 2, 3, 7, 8, 9].includes(number)) traits.Head = 'Captain';
     if ([1, 4, 5].includes(number)) traits.Outfit = 'Tunic';
     if ([1, 6].includes(number)) traits.Hand = 'One-Off';
+    if ([1, 2, 3].includes(number)) Object.assign(traits, { Background: 'Crimson', House: 'High House' });
     return [id(number), { id: id(number), number, traits }];
   }));
   const listings = [100, 180, 190, 120, 140, 500].map((price, index) => ({ id: id(index + 1), price }));
   const sales = [130, 150, 300, 140].map((price, index) => ({ id: id(index + 7), price }));
-  const counts = { Head: { Captain: 20 }, Outfit: { Tunic: 25 }, Hand: { 'One-Off': 2 } };
+  const counts = {
+    Head: { Captain: 20 }, Outfit: { Tunic: 25 }, Hand: { 'One-Off': 2 },
+    Background: { Crimson: 3 }, House: { 'High House': 3 },
+  };
   const entries = summarizeMarket({ listings, sales }, items, counts).entries;
   assert.deepEqual(entries[0].deal, {
     trait: { category: 'Head', value: 'Captain', count: 20 },
     benchmark: 150, discount: 1 / 3, usesSales: true, comparableCount: 3, classMedian: 145, classSaleCount: 4,
   });
   assert.equal(entries[0].highlights[0].value, 'Captain');
+  assert.deepEqual(entries[0].highlights.map(trait => trait.category), ['Head', 'Hand', 'Outfit']);
   assert.equal(entries[1].deal, null);
 
   const lowerSales = [{ id: id(7), price: 89 }, { id: id(8), price: 90 }, { id: id(9), price: 94 }];
@@ -79,13 +84,14 @@ test('market sales used for benchmarks skip transactions with multiple collectio
 
 test('market uniqueness compares all scored Titans and gives equal scores the same rank', () => {
   const items = new Map([
-    [id(1), { traits: { Class: 'Royal', Head: 'Hood', Face: 'Skull' } }],
+    [id(1), { traits: { Class: 'Royal', Head: 'Hood', Face: 'Skull', Background: 'Crimson', House: 'High House' } }],
     [id(2), { traits: { Head: 'Helmet', Face: 'None' } }],
     [id(3), { traits: { Head: 'Hood', Face: 'Mask' } }],
     [id(4), { traits: { Head: 'Hood', Face: 'Mask' } }],
   ]);
   const counts = {
     Class: { Royal: 1 }, Head: { Hood: 3, Helmet: 1 }, Face: { Skull: 1, Mask: 2, None: 1 },
+    Background: { Crimson: 1 }, House: { 'High House': 1 },
   };
   const uniqueness = rankTraitUniqueness(items, counts);
   assert.deepEqual(uniqueness.get(id(2)), { rank: 1, shareWithLowerScore: .75 });

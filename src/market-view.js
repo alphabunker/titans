@@ -82,8 +82,7 @@ function listingCard(entry, market, makeImage, showDetail) {
 
   const content = el('div', 'market-card-content');
   const identity = el('div', 'market-identity');
-  const origin = [entry.className, entry.item.traits.House].filter(value => value && !/^none$/i.test(value));
-  if (origin.length) identity.append(el('p', 'market-origin', origin.join(' · ')));
+  identity.append(el('p', 'market-origin', entry.className));
   const label = entry.item.number ? `#${entry.item.number} ${entry.item.name}` : entry.item.name;
   identity.append(el('h3', null, label));
   content.append(identity, pricePanel(entry), comparison(entry, market));
