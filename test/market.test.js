@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { handleMarketRequest } from '../functions/api/market.js';
 import { COLLECTION_POLICY_ID } from '../src/contracts.js';
-import { filterMarket, summarizeMarket } from '../src/market.js';
+import { filterMarket, rankTraitUniqueness, summarizeMarket } from '../src/market.js';
 
 const id = n => `${COLLECTION_POLICY_ID}000de140${String(n).padStart(2, '0')}`;
 const row = (n, price, extra = {}) => ({
@@ -41,4 +41,21 @@ test('market keeps asks, rarity, floors and observed sales distinct', () => {
   assert.equal(filterMarket(market.entries, '', 'highest')[0].id, id(2));
   assert.equal(filterMarket(market.entries, '', 'rarest')[0].id, id(1));
   assert.deepEqual(filterMarket(market.entries, 'Mystic', 'rarest').map(entry => entry.id), [id(2)]);
+});
+
+test('market uniqueness compares all scored Titans and gives equal scores the same rank', () => {
+  const items = new Map([
+    [id(1), { traits: { Class: 'Royal', Head: 'Hood', Face: 'Skull' } }],
+    [id(2), { traits: { Head: 'Helmet', Face: 'None' } }],
+    [id(3), { traits: { Head: 'Hood', Face: 'Mask' } }],
+    [id(4), { traits: { Head: 'Hood', Face: 'Mask' } }],
+  ]);
+  const counts = {
+    Class: { Royal: 1 }, Head: { Hood: 3, Helmet: 1 }, Face: { Skull: 1, Mask: 2, None: 1 },
+  };
+  const uniqueness = rankTraitUniqueness(items, counts);
+  assert.deepEqual(uniqueness.get(id(2)), { rank: 1, shareWithLowerScore: .75 });
+  assert.deepEqual(uniqueness.get(id(1)), { rank: 2, shareWithLowerScore: .5 });
+  assert.deepEqual(uniqueness.get(id(3)), { rank: 3, shareWithLowerScore: 0 });
+  assert.deepEqual(uniqueness.get(id(4)), uniqueness.get(id(3)));
 });
