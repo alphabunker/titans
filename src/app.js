@@ -3,6 +3,7 @@ import { publicAnalyticsProvider, publicCollectionProvider, snapshotItems } from
 import { collectionSummary, explore, traitOptionCounts } from './explorer.js';
 import { connectCip30Wallet, listCip30Wallets, lookupPortfolio } from './fortress-entry.js';
 import { createTitanImage, readMediaConfig, resolveIpfsImageUrl } from './media.js';
+import { mountMarket } from './market-view.js';
 
 const $ = selector => document.querySelector(selector);
 const PAGE_SIZE = 48;
@@ -713,7 +714,8 @@ async function initialize() {
 }
 
 function activateView() {
-  const view = location.hash === '#fortress' ? 'fortress' : 'collection';
+  const market = location.hash === '#fortress-market';
+  const view = location.hash === '#fortress' || market ? 'fortress' : 'collection';
   $('#collection-page').hidden = view !== 'collection';
   $('#fortress-page').hidden = view !== 'fortress';
   document.querySelectorAll('[data-view-link]').forEach(link => {
@@ -721,7 +723,10 @@ function activateView() {
     else link.removeAttribute('aria-current');
   });
   document.title = view === 'fortress' ? 'The Fortress · House of Titans' : 'House of Titans · Collection Insights';
-  if (view === 'fortress') renderWallets();
+  if (view === 'fortress') {
+    renderWallets();
+    if (market) $('#fortress-market').scrollIntoView();
+  }
 }
 
 function setFortressBusy(busy) {
@@ -1268,5 +1273,10 @@ $('#refresh-portfolio').onclick = refreshFortressSession;
 $('#clear-portfolio').onclick = clearFortressSession;
 window.addEventListener('hashchange', activateView);
 
+mountMarket({
+  getCollection: () => ({ itemsById, traitCounts }),
+  makeImage: art,
+  showDetail,
+});
 await initialize();
 activateView();

@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep, join } from 'node:path';
 import { handlePortfolioRequest } from '../functions/api/portfolio.js';
 import { buildHealthReport } from '../functions/api/health.js';
+import { handleMarketRequest } from '../functions/api/market.js';
 import { toPublicCollectionSnapshot } from '../src/public-snapshot.js';
 const root = resolve(import.meta.dirname, '..');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp' };
@@ -40,6 +41,11 @@ const localBucket = {
 http.createServer(async (req, res) => {
  try {
   const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+  if (pathname === '/api/market' && req.method === 'GET') {
+   const response = await handleMarketRequest({ request: new Request(`http://localhost:${port}/api/market`) });
+   res.writeHead(response.status, Object.fromEntries(response.headers)).end(await response.text());
+   return;
+  }
   if (pathname === '/api/collection') {
    const body = JSON.stringify(await localPublicSnapshot());
    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' }).end(body);

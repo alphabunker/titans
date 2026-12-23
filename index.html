@@ -7,6 +7,7 @@
   <meta name="titans-ipfs-gateway" content="gateway.pinata.cloud">
   <title>House of Titans · Collection Insights</title>
   <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/market.css">
   <script type="module" src="/src/app.js"></script>
 </head>
 <body>
@@ -57,6 +58,7 @@
           <span class="titan-rail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           <h1><span id="fortress-title-prefix">Enter the</span><strong>Fortress</strong></h1>
           <p>Beyond the gates, your Titans tell a deeper story—rare details, unexpected alliances, and the shape of your collection revealed.</p>
+          <a class="market-jump" href="#fortress-market">Browse the market</a>
         </div>
         <figure class="fortress-art">
           <img src="/src/assets/house-of-titans-fortress-v1.webp" width="1672" height="941" alt="A monumental purple-lit House of Titans fortress rising from a mountain valley." decoding="async" fetchpriority="high">
@@ -111,6 +113,20 @@
           <div class="mini-collections-heading"><div><div class="eyebrow">NINE COLLECTIONS</div><h2 id="mini-collections-title">A collection <em>within the collection.</em></h2></div><p>Nine original House of Titans themes, defined entirely by verified on-chain traits.</p></div>
           <div id="mini-collections-content"></div>
         </section>
+      </section>
+      <section id="fortress-market" class="fortress-market" aria-labelledby="market-title">
+        <div class="market-heading">
+          <div><h2 id="market-title">The <em>Fortress Market.</em></h2><p>Explore listed Titans by rarity or asking price and compare them with the market.</p></div>
+          <a class="market-jump" href="https://www.wayup.io/collection/53d6297f4ede5cd3bfed7281b73fad3dac8dc86a950f7454d84c16ad" target="_blank" rel="noopener noreferrer">Browse Wayup</a>
+        </div>
+        <div class="market-controls" hidden>
+          <label><span>Class</span> <select id="market-class"><option value="">All classes</option></select></label>
+          <label><span>Sort by</span> <select id="market-order"><option value="rarest">Rarest listed</option><option value="highest">Highest asking price</option><option value="lowest">Lowest asking price</option><option value="newest">Recently listed</option></select></label>
+        </div>
+        <p id="market-status" class="market-status" role="status">Checking active listings…</p>
+        <div id="market-cards" class="market-cards"></div>
+        <button id="market-more" class="secondary-action" type="button" hidden>Show more listings</button>
+        <p id="market-source" class="market-source" hidden>Market data from <a href="https://realtap.app/developers" target="_blank" rel="noopener noreferrer">Realtap</a>. Asks and floors are listing prices. Sales comparisons use the median of at least three indexed sales in the same class in the past 90 days.</p>
       </section>
     </div>
 
