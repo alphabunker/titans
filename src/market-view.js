@@ -1,5 +1,5 @@
 import { COLLECTION_SIZE } from './contracts.js';
-import { filterMarket, formatAda, listingUrl, summarizeMarket } from './market.js';
+import { filterMarket, formatAda, listingUrl, MARKET_MINT_PRICE, summarizeMarket, TITAN_EARNED_BY_CLASS } from './market.js';
 
 const pageSize = 10;
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -20,7 +20,6 @@ function comparison(entry, market) {
     [deal.usesSales ? 'Trait sale median' : 'Next trait ask', deal.benchmark],
     ['Class floor', market.floorsByClass.get(entry.className)],
     ['Collection floor', market.floor],
-    [`Class sale median · ${deal.classSaleCount} sales`, deal.classMedian],
   ].filter(([, amount]) => Number.isFinite(amount));
   const largest = Math.max(...rows.map(([, amount]) => amount));
   const list = el('dl', 'market-comparison');
@@ -39,12 +38,28 @@ function comparison(entry, market) {
   return list;
 }
 
-function rankTile(label, value, caption) {
-  const tile = el('div');
+function statTile(label, value, caption, className) {
+  const tile = el('div', className);
   const detail = el('dd', null, value);
-  detail.append(el('small', null, caption));
+  if (caption) detail.append(el('small', null, caption));
   tile.append(el('dt', null, label), detail);
   return tile;
+}
+
+function listingStats(entry) {
+  const stats = el('dl', 'market-card-stats');
+  const mintDifference = MARKET_MINT_PRICE - entry.price;
+  stats.append(
+    statTile('Rarity rank', entry.rank ? `#${entry.rank.toLocaleString()}` : '—',
+      entry.rank ? `Top ${percentFormat.format(entry.rank / COLLECTION_SIZE)}` : 'Unavailable'),
+    statTile('Uniqueness', entry.uniqueness ? percentFormat.format(entry.uniqueness.shareWithLowerScore) : '—',
+      entry.uniqueness ? `#${entry.uniqueness.rank.toLocaleString()} trait rank` : 'Unavailable'),
+    statTile(mintDifference < 0 ? 'ADA above mint' : 'ADA below mint', formatAda(Math.abs(mintDifference)),
+      `${formatAda(MARKET_MINT_PRICE)} mint`),
+    statTile('$TITAN earned', TITAN_EARNED_BY_CLASS[entry.className] ?? '—', 'Class amount'),
+    statTile('Deal grade', entry.deal.grade, null, 'market-grade'),
+  );
+  return stats;
 }
 
 function pricePanel(entry) {
@@ -54,10 +69,10 @@ function pricePanel(entry) {
   const { trait, benchmark, discount, usesSales, comparableCount } = entry.deal;
   const value = el('div', 'market-deal');
   const percent = el('strong', null, `−${percentFormat.format(discount)}`);
-  const label = usesSales ? `Below ${trait.value} sale median` : `Below next ${trait.value} ask`;
+  const label = usesSales ? `Below ${trait.value} sale median` : `Below next ${trait.value} listing`;
   const detail = el('div', 'market-deal-detail');
   detail.append(el('span', null, label), el('small', null,
-    `${formatAda(benchmark)} · ${comparableCount} ${usesSales ? 'sales' : 'other asks'}`));
+    `${formatAda(benchmark)} · ${comparableCount} ${usesSales ? 'sales' : 'other listings'}`));
   value.append(percent, detail);
   panel.append(ask, value);
   return panel;
@@ -65,21 +80,11 @@ function pricePanel(entry) {
 
 function listingCard(entry, market, makeImage, showDetail) {
   const card = el('article', 'market-card');
-  const profile = el('div', 'market-card-profile');
   const artwork = el('button', 'market-art');
   artwork.type = 'button';
   artwork.setAttribute('aria-label', `View details for ${entry.item.name}`);
   artwork.append(makeImage(entry.item));
   artwork.onclick = () => showDetail(entry.item);
-  const ranks = el('dl', 'market-card-ranks');
-  ranks.append(
-    rankTile('Rarity rank', entry.rank ? `#${entry.rank.toLocaleString()}` : '—',
-      entry.rank ? `Top ${percentFormat.format(entry.rank / COLLECTION_SIZE)}` : 'Unavailable'),
-    rankTile('Uniqueness', entry.uniqueness ? percentFormat.format(entry.uniqueness.shareWithLowerScore) : '—',
-      entry.uniqueness ? `#${entry.uniqueness.rank.toLocaleString()} trait rank` : 'Unavailable'),
-  );
-  profile.append(artwork, ranks);
-
   const content = el('div', 'market-card-content');
   const identity = el('div', 'market-identity');
   identity.append(el('p', 'market-origin', entry.className));
@@ -93,7 +98,7 @@ function listingCard(entry, market, makeImage, showDetail) {
   link.rel = 'noopener noreferrer';
   actions.append(link);
   content.append(actions);
-  card.append(profile, content);
+  card.append(artwork, content, listingStats(entry));
 
   if (entry.highlights.length) {
     const traits = el('ul', 'market-traits');

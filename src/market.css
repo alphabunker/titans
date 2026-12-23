@@ -35,7 +35,7 @@
 .market-card {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  grid-template-rows: 1fr auto;
+  grid-template-rows: 1fr auto auto;
   gap: .75rem;
   padding: .75rem;
   min-width: 0;
@@ -45,6 +45,7 @@
 }
 .market-art {
   display: block;
+  align-self: start;
   width: 100%;
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line));
@@ -57,28 +58,31 @@
 .market-card-content { display: flex; min-width: 0; flex-direction: column; gap: .65rem; }
 .market-identity h3 { margin: 0; overflow-wrap: anywhere; font: normal clamp(1.3rem, 1.9vw, 1.75rem)/1.1 Georgia, serif; }
 .market-origin { font-size: .72rem; margin: 0 0 .3rem; color: var(--accent); }
-.market-card-ranks {
+.market-card-stats {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: .35rem;
-  margin: .45rem 0 0;
+  margin: 0;
 }
-.market-card-ranks > div, .market-card-ask, .market-comparison, .market-traits li {
+.market-card-stats > div, .market-card-ask, .market-comparison, .market-traits li {
   border: 1px solid var(--line);
   border-radius: .4rem;
   background: color-mix(in srgb, var(--bg) 48%, var(--panel));
 }
-.market-card-ranks > div { padding: .38rem; }
-.market-card-ranks dt, .market-card-ask dt {
+.market-card-stats > div { padding: .46rem .5rem; }
+.market-card-stats dt, .market-card-ask dt {
   color: var(--muted);
   font-size: .63rem;
   line-height: 1.2;
   text-transform: uppercase;
   letter-spacing: .045em;
 }
-.market-card-ranks dd, .market-card-ask dd { margin: .2rem 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
-.market-card-ranks dd { font-size: .95rem; overflow-wrap: anywhere; }
-.market-card-ranks small { display: block; margin-top: .18rem; color: var(--accent); font-size: .65rem; font-weight: 400; }
+.market-card-stats dd, .market-card-ask dd { margin: .2rem 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.market-card-stats dd { font-size: .95rem; overflow-wrap: anywhere; }
+.market-card-stats small { display: block; margin-top: .18rem; color: var(--accent); font-size: .68rem; font-weight: 400; }
+.market-card-stats > .market-grade { border-color: #85c9a45c; background: #85c9a414; }
+.market-grade dd { color: #a6e6bf; }
 .market-card-ask { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .45rem; }
 .market-card-ask dl { flex: 0 0 auto; margin: 0 .15rem; }
 .market-card-ask dd { font-size: 1.25rem; }
@@ -164,5 +168,7 @@
 @media (max-width: 1020px) { .market-cards { grid-template-columns: 1fr; } }
 @media (max-width: 460px) {
   .market-card { grid-template-columns: 1fr; grid-template-rows: auto; }
-  .market-card-ranks > div { padding: .5rem; }
+  .market-card-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .market-card-stats > div { grid-column: span 2; }
+  .market-card-stats > div:nth-child(n + 4) { grid-column: span 3; }
 }

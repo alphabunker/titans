@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { handleMarketRequest } from '../functions/api/market.js';
 import { COLLECTION_POLICY_ID } from '../src/contracts.js';
-import { filterMarket, rankTraitUniqueness, summarizeMarket } from '../src/market.js';
+import { filterMarket, gradeMarketDeal, rankTraitUniqueness, summarizeMarket } from '../src/market.js';
 
 const id = n => `${COLLECTION_POLICY_ID}000de140${String(n).padStart(2, '0')}`;
 const row = (n, price, extra = {}) => ({
@@ -64,7 +64,7 @@ test('market picks the best supported trait and caps the discount using matching
   const entries = summarizeMarket({ listings, sales }, items, counts).entries;
   assert.deepEqual(entries[0].deal, {
     trait: { category: 'Head', value: 'Captain', count: 20 },
-    benchmark: 150, discount: 1 / 3, usesSales: true, comparableCount: 3, classMedian: 145, classSaleCount: 4,
+    benchmark: 150, grade: 'B', discount: 1 / 3, usesSales: true, comparableCount: 3,
   });
   assert.equal(entries[0].highlights[0].value, 'Captain');
   assert.deepEqual(entries[0].highlights.map(trait => trait.category), ['Head', 'Hand', 'Outfit']);
@@ -73,6 +73,11 @@ test('market picks the best supported trait and caps the discount using matching
   const lowerSales = [{ id: id(7), price: 89 }, { id: id(8), price: 90 }, { id: id(9), price: 94 }];
   assert.equal(summarizeMarket({ listings, sales: lowerSales }, items, counts).entries[0].deal, null);
   assert.equal(summarizeMarket({ listings, sales: [sales[0], sales[0], sales[1]] }, items, counts).entries[0].deal, null);
+});
+
+test('deal grades include their exact discount thresholds', () => {
+  assert.deepEqual([60, 60.01, 75, 75.01, 90, 90.01].map(price => gradeMarketDeal(price, 100)),
+    ['A', 'B', 'B', 'C', 'C', null]);
 });
 
 test('market sales used for benchmarks skip transactions with multiple collection trades', async () => {

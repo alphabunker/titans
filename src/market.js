@@ -2,6 +2,15 @@ import { COLLECTION_POLICY_ID, COLLECTION_SIZE } from './contracts.js';
 
 const adaFormat = new Intl.NumberFormat('en', { maximumFractionDigits: 6 });
 export const formatAda = number => `${adaFormat.format(number)} ADA`;
+export const MARKET_MINT_PRICE = 250;
+export const TITAN_EARNED_BY_CLASS = Object.freeze({
+  Peasant: 6,
+  Townsfolk: 10,
+  Military: 16,
+  Mystic: 24,
+  Royal: 40,
+  Titan: 80,
+});
 const minimumDiscount = .10;
 const minimumClassSales = 3;
 const minimumTraitListings = 2;
@@ -9,6 +18,13 @@ const excludedTraitCategories = new Set(['class', 'house', 'background', 'type',
 
 export function listingUrl(id) {
   return `https://www.wayup.io/collection/${COLLECTION_POLICY_ID}/asset/${encodeURIComponent(id.slice(COLLECTION_POLICY_ID.length))}`;
+}
+
+export function gradeMarketDeal(price, benchmark) {
+  if (price <= benchmark * .60) return 'A';
+  if (price <= benchmark * .75) return 'B';
+  if (price <= benchmark * (1 - minimumDiscount)) return 'C';
+  return null;
 }
 
 function median(numbers) {
@@ -44,16 +60,16 @@ function bestTraitDeal(entry, traits, classListings, classTrades) {
     const matchingSales = sales.filter(hasTrait);
     const saleMedian = matchingSales.length >= minimumClassSales ? median(matchingSales.map(peer => peer.price)) : Infinity;
     const benchmark = Math.min(nextAsk, saleMedian);
-    if (entry.price > benchmark * (1 - minimumDiscount)) continue;
+    const grade = gradeMarketDeal(entry.price, benchmark);
+    if (!grade) continue;
     const usesSales = saleMedian < nextAsk;
     candidates.push({
-      trait, benchmark, discount: (benchmark - entry.price) / benchmark, usesSales,
+      trait, benchmark, grade, discount: (benchmark - entry.price) / benchmark, usesSales,
       comparableCount: usesSales ? matchingSales.length : matchingListings.length,
     });
   }
-  const best = candidates.sort((a, b) => b.discount - a.discount || b.comparableCount - a.comparableCount
-    || a.trait.count - b.trait.count || a.trait.category.localeCompare(b.trait.category))[0];
-  return best ? { ...best, classMedian, classSaleCount: sales.length } : null;
+  return candidates.sort((a, b) => b.discount - a.discount || b.comparableCount - a.comparableCount
+    || a.trait.count - b.trait.count || a.trait.category.localeCompare(b.trait.category))[0] ?? null;
 }
 
 export function rankTraitUniqueness(itemsById, traitCounts) {
