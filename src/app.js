@@ -772,7 +772,7 @@ function renderPortfolio(session, portfolio) {
   renderCollectionCharacter(owner);
   renderUnexpectedPairings(owner, portfolio);
   renderTitansPyramid(owner, portfolio);
-  renderRareDetails(owner, portfolio);
+  renderRareDetails(owner);
   renderMiniCollections(owner);
   $('#fortress-entry').hidden = true;
   $('#portfolio-result').hidden = false;
@@ -797,31 +797,33 @@ function renderMiniCollections(owner) {
   for (const collection of collections) {
     const card = el('article', undefined, 'mini-collection-card');
     const composition = el('div', undefined, 'mini-collection-composition');
-    collection.representativeIndexes.forEach((index, position) => {
+    for (const index of collection.representativeIndexes) {
       const item = itemAtAnalyticsIndex(index);
-      if (!item) return;
-      const frame = el('div', undefined, `mini-collection-frame frame-${position + 1}`);
+      if (!item) continue;
+      const frame = el('div', undefined, 'mini-collection-frame');
       frame.append(art(item));
       composition.append(frame);
-    });
+    }
     const body = el('div', undefined, 'mini-collection-card-body');
     body.append(el('h3', collection.name), el('p', collection.description, 'mini-collection-description'));
     const rule = el('div', undefined, 'mini-collection-rule');
     rule.append(el('strong', 'THE SELECTION'), el('span', collection.ruleText));
     const count = el('p', undefined, 'mini-collection-count');
     count.append(el('strong', collection.owned.toLocaleString()), document.createTextNode(` of ${collection.total.toLocaleString()} Titans`));
-    const share = el('p', `${collection.ownerPercentage.toFixed(2)}% of this mini-collection is yours`, 'mini-collection-share');
+    const share = el('p', `${collection.ownerPercentage.toFixed(2)}% owned`, 'mini-collection-share');
+    const ownership = el('div', undefined, 'mini-collection-ownership');
+    ownership.append(count, share);
     const open = el('button', 'Explore this collection', 'mini-collection-open');
     open.type = 'button';
     open.onclick = () => showMiniCollection(collection, open);
-    body.append(rule, count, share, open);
+    body.append(rule, ownership, open);
     card.append(composition, body);
     grid.append(card);
   }
   root.append(grid);
 }
 
-function renderRareDetails(owner, portfolio) {
+function renderRareDetails(owner) {
   const section = $('#rare-details');
   const root = $('#rare-details-content');
   root.replaceChildren();
@@ -830,109 +832,138 @@ function renderRareDetails(owner, portfolio) {
     const empty = el('div', undefined, 'rare-details-empty');
     empty.append(el('strong', 'Rare details are temporarily unavailable'), el('span', 'The verified holdings are shown above, but the matching collection analytics could not be loaded.'));
     root.append(empty);
-    $('#rare-details-method').textContent = '';
     return;
   }
-  const bandOrder = ['legendary', 'epic', 'rare', 'uncommon', 'common'];
+
+  const batchSize = 36;
+  const bands = Object.values(owner.rareDetails.bands);
+  const categories = [...new Set(bands.flatMap(band => band.details.map(detail => detail.category)))].sort();
   let showAll = false;
   let activeBand = null;
   let ownershipView = 'missing';
-  let visibleCount = 36;
-  const renderDetails = () => {
-    const activeBands = activeBand ? [activeBand] : showAll ? bandOrder : bandOrder.slice(0, 3);
-    const details = activeBands.flatMap(band => owner.rareDetails.bands[band]?.details ?? []);
-    const visibleDetails = details.filter(detail => ownershipView === 'all' || (ownershipView === 'owned' ? detail.owned : !detail.owned));
-    const represented = details.filter(detail => detail.owned).length;
-    const controls = el('div', undefined, 'rare-details-controls');
-    const legend = el('div', undefined, 'rarity-legend');
-    legend.setAttribute('role', 'group');
-    legend.setAttribute('aria-label', 'Filter by rarity');
-    for (const bandId of bandOrder) {
-      const band = owner.rareDetails.bands[bandId];
-      const pill = el('button', `${band.label} ${band.details.length}`, `rarity-pill is-${band.id}`);
-      pill.type = 'button';
-      pill.dataset.band = bandId;
-      pill.setAttribute('aria-pressed', String(activeBand === bandId));
-      pill.setAttribute('aria-label', `${band.label}: show ${band.details.length.toLocaleString()} traits`);
-      pill.onclick = () => {
-        activeBand = activeBand === bandId ? null : bandId;
-        visibleCount = 36;
-        renderDetails();
-        root.querySelector(`[data-band="${bandId}"]`)?.focus();
-      };
-      legend.append(pill);
-    }
-    const actions = el('div', undefined, 'rare-details-actions');
-    const ownershipFilters = el('div', undefined, 'rare-details-filters');
-    ownershipFilters.setAttribute('role', 'group');
-    ownershipFilters.setAttribute('aria-label', 'Filter archive entries');
-    for (const [value, label] of [['missing', 'Missing'], ['owned', 'Owned'], ['all', 'All']]) {
-      const filter = el('button', label);
-      filter.type = 'button';
-      filter.dataset.view = value;
-      filter.setAttribute('aria-pressed', String(ownershipView === value));
-      filter.onclick = () => {
-        ownershipView = value;
-        visibleCount = 36;
-        renderDetails();
-        root.querySelector(`[data-view="${value}"]`)?.focus();
-      };
-      ownershipFilters.append(filter);
-    }
-    const toggle = el('button', showAll ? 'Return to rare records' : 'Open full archive', 'rare-details-toggle');
-    toggle.type = 'button';
-    toggle.setAttribute('aria-expanded', String(showAll));
-    toggle.onclick = () => {
-      showAll = !showAll;
-      activeBand = null;
-      visibleCount = 36;
-      renderDetails();
-      root.querySelector('.rare-details-toggle')?.focus();
+  let visibleCount = batchSize;
+
+  const controls = el('div', undefined, 'rare-details-controls');
+  const legend = el('div', undefined, 'rarity-legend');
+  legend.setAttribute('role', 'group');
+  legend.setAttribute('aria-label', 'Filter by rarity');
+  const pills = bands.map(band => {
+    const pill = el('button', undefined, `rarity-pill is-${band.id}`);
+    pill.type = 'button';
+    pill.onclick = () => {
+      activeBand = activeBand === band.id ? null : band.id;
+      resetResults();
     };
-    actions.append(ownershipFilters, toggle);
-    controls.append(legend, actions);
-    const summary = el('div', undefined, 'rare-details-summary');
-    summary.append(
-      el('strong', `${visibleDetails.length.toLocaleString()} ${ownershipView === 'missing' ? 'missing' : ownershipView === 'owned' ? 'held' : 'archive'} ${visibleDetails.length === 1 ? 'entry' : 'entries'}`),
-      el('span', `${represented.toLocaleString()} represented · ${(details.length - represented).toLocaleString()} still to collect · ${activeBand ? `${owner.rareDetails.bands[activeBand].label} records` : showAll ? 'full archive' : 'rare records'}`),
-    );
-    const grid = el('div', undefined, 'rare-details-grid');
-    for (const [index, detail] of visibleDetails.slice(0, visibleCount).entries()) {
-      const card = el('article', undefined, `rare-detail-entry is-${detail.band}${detail.owned ? ' is-owned' : ' is-missing'}`);
-      const top = el('div', undefined, 'rare-detail-card-top');
-      top.append(el('span', `ARCHIVE ${String(index + 1).padStart(2, '0')} · ${detail.category.toUpperCase()}`, 'rare-detail-index'), el('span', detail.bandLabel, `rarity-label is-${detail.band}`));
-      const ledger = el('dl', undefined, 'rare-detail-ledger');
-      const collectionRecord = el('div');
-      collectionRecord.append(el('dt', 'IN THE HOUSE'), el('dd', `${detail.collectionCount.toLocaleString()} / 6,500 · ${detail.collectionPercentage.toFixed(2)}%`));
-      const ownerRecord = el('div');
-      ownerRecord.append(el('dt', 'IN YOUR VAULT'), el('dd', detail.owned ? `${detail.ownedCount.toLocaleString()} held` : 'Missing', detail.owned ? 'is-owned' : 'is-missing'));
-      ledger.append(collectionRecord, ownerRecord);
-      card.append(
-        top,
-        el('h3', detail.value),
-        ledger,
-      );
-      const open = el('button', 'Open archive entry', 'rare-detail-open');
-      open.type = 'button';
-      open.onclick = () => showRareDetail(detail, open);
-      card.append(open);
-      grid.append(card);
-    }
-    const children = [controls, summary, grid];
-    if (visibleCount < visibleDetails.length) {
-      const more = el('button', `Open ${Math.min(36, visibleDetails.length - visibleCount).toLocaleString()} more records`, 'rare-details-more');
-      more.type = 'button';
-      more.onclick = () => {
-        visibleCount += 36;
-        renderDetails();
-        (root.querySelector('.rare-details-more') ?? root.querySelector('.rare-details-toggle'))?.focus();
-      };
-      children.push(more);
-    }
-    root.replaceChildren(...children);
+    legend.append(pill);
+    return pill;
+  });
+
+  const actions = el('div', undefined, 'rare-details-actions');
+  const traitLabel = el('label', undefined, 'rare-details-trait-filter');
+  const traitFilter = el('select');
+  traitLabel.append(el('span', 'Trait category'), traitFilter);
+  traitFilter.append(new Option('All traits', ''), ...categories.map(category => new Option(category, category)));
+  traitFilter.onchange = resetResults;
+  const traitSearch = el('input', undefined, 'rare-details-search');
+  traitSearch.type = 'search';
+  traitSearch.placeholder = 'Find a trait';
+  traitSearch.setAttribute('aria-label', 'Find a trait by name');
+  traitSearch.oninput = resetResults;
+  const traitFilters = el('div', undefined, 'rare-details-trait-filters');
+  traitFilters.append(traitLabel, traitSearch);
+
+  const ownershipFilters = el('div', undefined, 'rare-details-filters');
+  ownershipFilters.setAttribute('role', 'group');
+  ownershipFilters.setAttribute('aria-label', 'Filter archive entries');
+  const ownershipButtons = [['missing', 'Missing'], ['owned', 'Owned'], ['all', 'All']].map(([value, label]) => {
+    const button = el('button', label);
+    button.type = 'button';
+    button.onclick = () => { ownershipView = value; resetResults(); };
+    ownershipFilters.append(button);
+    return { value, button };
+  });
+  const toggle = el('button', undefined, 'rare-details-toggle');
+  toggle.type = 'button';
+  toggle.onclick = () => {
+    showAll = !showAll;
+    activeBand = null;
+    resetResults();
   };
+  actions.append(traitFilters, ownershipFilters, toggle);
+  controls.append(legend, actions);
+
+  const summary = el('p', undefined, 'rare-details-summary');
+  summary.setAttribute('role', 'status');
+  const ledger = el('div', undefined, 'rare-details-ledger');
+  const headings = el('div', undefined, 'rare-detail-columns');
+  headings.setAttribute('aria-hidden', 'true');
+  for (const heading of ['Trait', 'Rarity', 'In the collection', 'In your vault', '']) headings.append(el('span', heading));
+  const list = el('ul', undefined, 'rare-detail-list');
+  list.setAttribute('aria-label', 'Vault traits');
+  ledger.append(headings, list);
+  const more = el('button', undefined, 'rare-details-more');
+  more.type = 'button';
+  more.onclick = () => {
+    const firstNew = visibleCount;
+    visibleCount += batchSize;
+    renderDetails();
+    list.children[firstNew]?.querySelector('button')?.focus();
+  };
+  root.append(controls, summary, ledger, more);
+
+  function resetResults() {
+    visibleCount = batchSize;
+    renderDetails();
+  }
+
+  function renderDetails() {
+    const query = traitSearch.value.trim().toLowerCase();
+    const matchingBands = bands.map(band => band.details.filter(detail =>
+      (!traitFilter.value || detail.category === traitFilter.value) && detail.value.toLowerCase().includes(query)));
+    bands.forEach((band, index) => {
+      const count = matchingBands[index].length;
+      pills[index].textContent = `${band.label} ${count.toLocaleString()}`;
+      pills[index].setAttribute('aria-pressed', String(activeBand === band.id));
+      pills[index].setAttribute('aria-label', `${band.label}, ${count.toLocaleString()} ${count === 1 ? 'trait' : 'traits'}`);
+    });
+    ownershipButtons.forEach(({ value, button }) => button.setAttribute('aria-pressed', String(ownershipView === value)));
+    toggle.textContent = showAll ? 'Return to rare records' : 'Open full archive';
+    toggle.setAttribute('aria-expanded', String(showAll));
+    const details = matchingBands.flatMap((matches, index) => {
+      const showBand = activeBand ? bands[index].id === activeBand : showAll || Boolean(query) || index < 3;
+      return showBand ? matches : [];
+    });
+    const results = details.filter(detail => ownershipView === 'all' || detail.owned === (ownershipView === 'owned'));
+    const status = { missing: 'missing', owned: 'owned', all: 'matching' }[ownershipView];
+    summary.textContent = results.length
+      ? `${results.length.toLocaleString()} ${status} ${results.length === 1 ? 'trait' : 'traits'}`
+      : 'No traits match these filters.';
+
+    const rows = results.slice(0, visibleCount).map(detail => {
+      const entry = el('li');
+      const row = el('button', undefined, 'rare-detail-row');
+      row.type = 'button';
+      const identity = el('span', undefined, 'rare-detail-name');
+      identity.append(el('small', detail.category), el('strong', detail.value));
+      const rarity = el('span', detail.bandLabel, `rarity-label is-${detail.band}`);
+      const frequency = el('span', undefined, 'rare-detail-frequency');
+      const count = detail.collectionCount;
+      frequency.append(el('strong', `${detail.collectionPercentage.toFixed(2)}%`), el('small', `${count.toLocaleString()} ${count === 1 ? 'Titan' : 'Titans'}`));
+      const held = detail.owned ? `${detail.ownedCount.toLocaleString()} held` : 'Missing';
+      const ownership = el('span', held, `rare-detail-holdings${detail.owned ? ' is-owned' : ''}`);
+      const view = el('span', 'View Titans', 'rare-detail-view');
+      row.append(identity, rarity, frequency, ownership, view);
+      row.onclick = () => showRareDetail(detail, row);
+      entry.append(row);
+      return entry;
+    });
+    list.replaceChildren(...rows);
+    ledger.hidden = !rows.length;
+    const remaining = results.length - rows.length;
+    more.hidden = remaining <= 0;
+    more.textContent = `Show ${Math.min(batchSize, Math.max(remaining, 0)).toLocaleString()} more traits`;
+  }
   renderDetails();
-  $('#rare-details-method').textContent = `Bands are descriptive navigation based on full-collection frequency: Legendary under 1%, Epic 1–under 3%, Rare 3–under 6%, Uncommon 6–under 15%, and Common 15% or more. They are not prices, investment guidance, or an official value score. Rule ${owner.rareDetails.ruleVersion}; ${owner.rareDetails.excludedPlaceholderCount} placeholder-like values excluded${portfolio.status === 'partial' ? ' · owner states based on partial holdings' : ''}.`;
 }
 
 function renderTitansPyramid(owner, portfolio) {
@@ -967,6 +998,15 @@ function renderTitansPyramid(owner, portfolio) {
   progress.setAttribute('aria-valuenow', String(nextPyramidProgress));
   progress.append(progressBar);
   summary.append(completed, next, progress);
+  const shortages = el('div', undefined, 'pyramid-shortages');
+  const shortageList = el('ul');
+  for (const { classValue, missingForNext } of pyramid.tiers.filter(tier => tier.missingForNext > 0)) {
+    const shortage = el('li');
+    shortage.append(el('strong', missingForNext.toLocaleString()), document.createTextNode(` ${classValue}`));
+    shortageList.append(shortage);
+  }
+  shortages.append(el('div', 'Classes needed', 'eyebrow'), shortageList);
+  summary.append(shortages);
 
   const ranks = el('div', undefined, 'pyramid-ranks');
   pyramid.tiers.forEach((tier, index) => {

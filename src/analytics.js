@@ -6,7 +6,7 @@ const KEY_SEPARATOR = '\u001f';
 const traitKey = trait => `${trait.normalizedCategory}${KEY_SEPARATOR}${trait.normalizedValue}`;
 const pairKey = (left, right) => [left, right].sort().join(`${KEY_SEPARATOR}${KEY_SEPARATOR}`);
 const PLACEHOLDER_FEATURE_EXCLUSIONS = Object.freeze(['collection-character', 'unexpected-pairings']);
-const OWNER_FEATURE_CATEGORY_EXCLUSIONS = new Set(['background']);
+const OWNER_FEATURE_CATEGORY_EXCLUSIONS = new Set(['type', 'trait count', 'house', 'background']);
 
 const percentage = (count, total) => total ? Number(((count / total) * 100).toFixed(6)) : 0;
 
@@ -306,7 +306,7 @@ export function buildOwnerAnalytics(ownedAssetIds, analytics) {
     const details = (analytics.rarityBands[band.id] ?? [])
       .flatMap(key => {
         const frequency = analytics.traitFrequencies[key];
-        if (!frequency || frequency.placeholderLike) return [];
+        if (!frequency || frequency.placeholderLike || OWNER_FEATURE_CATEGORY_EXCLUSIONS.has(frequency.normalizedCategory)) return [];
         const matchingCollectionIndexes = analytics.indexes.byTrait[key] ?? [];
         const matchingOwnedIndexes = matchingCollectionIndexes.filter(index => ownedIndexes.has(index));
         return [{

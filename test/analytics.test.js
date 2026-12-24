@@ -173,11 +173,12 @@ test('unexpected pairings rank deterministically and reconcile complete and owne
   assert.ok(owner.pairings.highlights.every(highlight => highlight.matchingOwnedIndexes.length === highlight.ownedCount));
 });
 
-test('owner highlights and pairings exclude Background traits', () => {
+test('Fortress highlights, pairings, and the Vault exclude four trait categories', () => {
+  const excludedTraits = { Background: 'Blue', House: 'North', Type: 'Human', 'Trait Count': '9' };
   const featured = [
-    makeAsset(210, { Class: 'Royal', Background: 'Blue', Eyes: 'Gold', Skin: 'Human' }),
-    makeAsset(211, { Class: 'Royal', Background: 'Blue', Eyes: 'Gold', Skin: 'Alien' }),
-    makeAsset(212, { Class: 'Mystic', Background: 'Red', Eyes: 'Green', Skin: 'Stone' }),
+    makeAsset(210, { ...excludedTraits, Class: 'Royal', Eyes: 'Gold', Skin: 'Human' }),
+    makeAsset(211, { ...excludedTraits, Class: 'Royal', Eyes: 'Gold', Skin: 'Alien' }),
+    makeAsset(212, { ...excludedTraits, Class: 'Mystic', Eyes: 'Green', Skin: 'Stone' }),
   ];
   const fillers = Array.from({ length: 97 }, (_, index) => makeAsset(500 + index, {
     Class: `Filler ${index}`,
@@ -188,10 +189,15 @@ test('owner highlights and pairings exclude Background traits', () => {
   const analytics = buildCollectionAnalytics({ ...snapshot, assets: [...featured, ...fillers] });
   const owner = buildOwnerAnalytics(featured.map(asset => asset.assetId), analytics);
 
-  assert.ok(owner.character.highlights.length > 0);
-  assert.ok(owner.character.highlights.every(highlight => highlight.category !== 'Background'));
-  assert.ok(owner.pairings.highlights.length > 0);
-  assert.ok(owner.pairings.highlights.every(highlight => highlight.left.category !== 'Background' && highlight.right.category !== 'Background'));
+  const visibleTraitGroups = [
+    owner.character.highlights,
+    owner.pairings.highlights.flatMap(({ left, right }) => [left, right]),
+    Object.values(owner.rareDetails.bands).flatMap(band => band.details),
+  ];
+  for (const traits of visibleTraitGroups) {
+    assert.ok(traits.some(trait => trait.category === 'Eyes'));
+    assert.ok(traits.every(trait => !Object.hasOwn(excludedTraits, trait.category)));
+  }
 });
 
 test('collection character applies minimum evidence, lift, representative, and deterministic ranking rules', () => {
