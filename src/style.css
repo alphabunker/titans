@@ -20,6 +20,7 @@ h1 em,.eyebrow,.text-button,.empty-number{color:var(--accent)}
   margin: -42px -5vw 0;
 }
 .olympus-art {
+  --blade-mask: radial-gradient(ellipse 37% 38% at 37% top, #000 42%, transparent);
   position: absolute;
   z-index: -1;
   right: 0;
@@ -27,7 +28,7 @@ h1 em,.eyebrow,.text-button,.empty-number{color:var(--accent)}
   height: 100%;
   object-fit: cover;
   object-position: 69% top;
-  mask-image: linear-gradient(to right, transparent, #0003 12%, #000 43%);
+  mask-image: var(--blade-mask), linear-gradient(to right, transparent, #0003 12%, #000 43%);
 }
 .olympus-title {
   width: 43%;
@@ -73,7 +74,7 @@ h1 em,.eyebrow,.text-button,.empty-number{color:var(--accent)}
 }
 @media (min-width: 1441px) {
   .olympus-art {
-    mask-image: linear-gradient(to right, transparent, #0003 12%, #000 43%, #000 93%, transparent);
+    mask-image: var(--blade-mask), linear-gradient(to right, transparent, #0003 12%, #000 43%, #000 93%, transparent);
   }
 }
 @media (max-width: 760px) {
