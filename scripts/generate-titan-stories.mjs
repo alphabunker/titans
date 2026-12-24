@@ -199,15 +199,23 @@ function template(text, context) {
   return text.replace(/@(name|place|house|mark)\b/g, (_, token) => context[token]);
 }
 
+function storyName(displayName) {
+  let name = displayName?.trim();
+  if (/^0x(?:[\da-f]{2})+$/i.test(name)) {
+    const decoded = Buffer.from(name.slice(2), 'hex').toString('utf8');
+    if (/^\p{L}[^\p{C}\uFFFD]*$/u.test(decoded)) name = decoded;
+  }
+  if (!name || /^(?:0x[\da-f]+|\d+|houseoftitans\d+|Titan #\d+)$/i.test(name)) return 'Wayfarer';
+  return name.normalize().replace(/\s+/g, ' ');
+}
+
 function identifyCharacter(asset, random) {
   const traits = Object.fromEntries(asset.traits.map(({ category, value }) => [category, value]));
   const house = getTitanHouse(asset.number);
   const places = housePlaces[house?.slug ?? 'unaffiliated'];
   assert.ok(places, 'Missing creative locations for a recorded house');
   const place = 'the ' + pick(places, random);
-  const rawName = asset.displayName?.trim().replace(/\s+/g, ' ');
-  const name = !rawName || /^(?:0x[\da-f]+|\d+|houseoftitans\d+|Titan #\d+)$/i.test(rawName)
-    ? 'Wayfarer' : rawName;
+  const name = storyName(asset.displayName);
   const specificMarks = Object.entries(marks).flatMap(([category, values]) => {
     const detail = values[traits[category]];
     return detail ? [detail] : [];

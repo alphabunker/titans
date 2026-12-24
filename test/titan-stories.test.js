@@ -9,6 +9,7 @@ test('every Titan opens a complete story with a distinct title and text', async 
   const stories = await Promise.all(numbers.map(loadTitanStory));
   assert.equal(stories[0].title, 'The Last Bell at Bourbon Gate');
   assert.equal(stories[1].title, 'The Star in His Hands');
+  assert.match(stories[100].paragraphs.join(' '), /Joaquín/);
   assert.equal(new Set(stories.map(story => story.title)).size, COLLECTION_SIZE);
   assert.equal(new Set(stories.map(story => story.paragraphs.join('\n'))).size, COLLECTION_SIZE);
   for (const story of stories) {
