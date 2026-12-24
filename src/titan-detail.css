@@ -29,11 +29,14 @@
   padding-right: 2.25rem;
 }
 .titan-detail-identity > div { min-width: 0; }
+.titan-detail-identity.has-crest { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.titan-detail-crest { width: clamp(2.8rem, 7vw, 5rem); aspect-ratio: 1; object-fit: contain; }
 .titan-detail-class { margin: 0 0 .35rem; color: var(--accent); font-size: .85rem; }
 #detail-title { margin: 0; font: normal clamp(1.6rem, 3.5vw, 2.65rem)/1.08 Georgia, serif; overflow-wrap: anywhere; }
 .titan-detail-visual { grid-area: art; min-width: 0; }
 #detail .titan-media { margin: 0; max-height: none; border: 1px solid var(--selected); border-radius: .55rem; }
 #detail .titan-media img { object-fit: contain; }
+.titan-detail-house-name { margin: .6rem 0 0; color: var(--accent); font: 1.05rem/1.25 Georgia, serif; }
 .titan-detail-art-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem .9rem; margin-top: .65rem; }
 .titan-detail-art-meta:empty { display: none; }
 .titan-detail-art-meta [role=status]:not(:empty) { flex-basis: 100%; }
@@ -60,6 +63,8 @@
 .titan-detail-disclosure { margin-top: .85rem; border-top: 1px solid var(--line); }
 .titan-detail-disclosure summary { padding: .6rem 0; color: var(--accent); font-size: .85rem; cursor: pointer; }
 .titan-detail-disclosure .titan-detail-note { margin-top: .5rem; }
+.titan-detail-story h3 { margin: .2rem 0 .45rem; font: 1.25rem/1.2 Georgia, serif; }
+.titan-detail-story p { margin: .45rem 0; color: var(--muted); font-size: .9rem; line-height: 1.55; }
 .titan-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.25rem; margin: 0; }
 .titan-fact { padding: .65rem 0; border-bottom: 1px solid var(--line); }
 .titan-fact dt { color: var(--muted); font-size: .76rem; }

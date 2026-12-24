@@ -505,7 +505,7 @@ function renderTable(visible, root) {
     const nameCell = el('td');
     const button = el('button', item.name, 'text-button');
     button.type = 'button';
-    button.onclick = () => showDetail(item);
+    button.onclick = () => showDetail(item, { collectionCard: true });
     nameCell.append(button);
     row.append(nameCell);
     categories.forEach(key => row.append(el('td', item.traits[key] ?? '—')));
@@ -527,7 +527,7 @@ function renderGrid(visible, root) {
     button.setAttribute('aria-label', `View ${item.name}`);
     button.setAttribute('aria-haspopup', 'dialog');
     button.append(art(item));
-    button.onclick = () => showDetail(item, { fromCard: button });
+    button.onclick = () => showDetail(item, { fromCard: button, collectionCard: true });
     const info = el('div', undefined, 'card-info');
     info.append(
       el('span', item.number ? `#${item.number}` : 'VERIFIED TITAN', 'eyebrow'),

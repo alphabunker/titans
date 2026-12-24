@@ -2,8 +2,10 @@ import { rarityBandFor } from './analytics.js';
 import { animateCardOpen } from './card-dialog.js';
 import { COLLECTION_SIZE } from './contracts.js';
 import { collection } from './data.js';
+import { getTitanHouse } from './house-roster.js';
 import { fetchMarketFeed, formatAda, getCollectionTraitRanks } from './market.js';
 import { fetchValidatedImage, resolveIpfsImageUrl, titanImageKey } from './media.js';
+import { TITAN_STORIES } from './titan-stories.js';
 
 const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 2 });
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -50,10 +52,13 @@ function renderTraits(panel, item, traitCounts, total) {
   panel.append(list);
 }
 
-function portrait(item, makeImage, mediaConfig) {
+function portrait(item, makeImage, mediaConfig, { house, wayup }) {
   const visual = node('div', undefined, 'titan-detail-visual');
   const media = node('div', undefined, 'titan-detail-art-meta');
-  visual.append(makeImage(item), media);
+  visual.append(makeImage(item));
+  if (house) visual.append(node('p', house.name, 'titan-detail-house-name'));
+  visual.append(media);
+  if (wayup) media.append(wayup);
   let identity;
   try {
     identity = resolveIpfsImageUrl(item, mediaConfig);
@@ -88,7 +93,8 @@ function portrait(item, makeImage, mediaConfig) {
       download.disabled = false;
     }
   };
-  media.append(download, state);
+  media.prepend(download);
+  media.append(state);
   return visual;
 }
 
@@ -114,6 +120,37 @@ function disclosure(label, body) {
   return details;
 }
 
+function renderAdditionalDetails(info, item, collectionCard, itemsById, traitCounts) {
+  if (collectionCard) {
+    const story = TITAN_STORIES[item.number];
+    if (story) {
+      const body = node('div', undefined, 'titan-detail-story');
+      body.append(node('h3', story.title), ...story.paragraphs.map(text => node('p', text)));
+      info.append(disclosure('Story', body));
+    }
+    return null;
+  }
+
+  const uniqueness = node('div');
+  const uniquenessDetails = disclosure('Uniqueness', uniqueness);
+  uniquenessDetails.ontoggle = () => {
+    if (!uniquenessDetails.open || uniqueness.childNodes.length) return;
+    const score = getCollectionTraitRanks(itemsById, traitCounts)?.get(item.id);
+    if (!score) {
+      uniqueness.append(node('p', 'Uniqueness unavailable.', 'titan-detail-note'));
+      return;
+    }
+    const facts = node('dl', undefined, 'titan-facts');
+    facts.append(factsRow('Uniqueness', percent.format(score.shareWithLowerScore)),
+      factsRow('Collection trait rank', `#${score.rank.toLocaleString()} of ${COLLECTION_SIZE.toLocaleString()}`));
+    uniqueness.append(facts, node('p', 'Uniqueness compares the average rarity of the Titan’s artwork traits with the collection.', 'titan-detail-note'));
+  };
+  const history = node('div');
+  history.append(node('p', 'Checking sales…', 'titan-detail-note'));
+  info.append(uniquenessDetails, disclosure('Sale history', history));
+  return history;
+}
+
 export function mountTitanDetail({ getCollection, makeImage, mediaConfig }) {
   const dialog = document.querySelector('#detail');
   const content = dialog.querySelector('#detail-content');
@@ -122,7 +159,7 @@ export function mountTitanDetail({ getCollection, makeImage, mediaConfig }) {
   close.onclick = () => dialog.close();
   dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
 
-  return function showDetail(item, { fromCard } = {}) {
+  return function showDetail(item, { fromCard, collectionCard = false } = {}) {
     const from = fromCard?.getBoundingClientRect();
     opening?.cancel();
     const { itemsById, traitCounts } = getCollection();
@@ -134,7 +171,16 @@ export function mountTitanDetail({ getCollection, makeImage, mediaConfig }) {
     heading.append(title);
     const assetName = item.id.slice(collection.policyId.length);
     const wayup = externalLink('Titan on Wayup', `${collection.sourceUrl}/asset/${encodeURIComponent(assetName)}`, 'titan-detail-action');
-    identity.append(heading, wayup);
+    identity.append(heading);
+    if (!collectionCard) identity.append(wayup);
+    const house = collectionCard ? getTitanHouse(item.number) : null;
+    if (house) {
+      const crest = node('img', undefined, 'titan-detail-crest');
+      crest.src = `/src/assets/houses/${house.slug}.webp`;
+      crest.alt = '';
+      identity.classList.add('has-crest');
+      identity.append(crest);
+    }
 
     const info = node('div', undefined, 'titan-detail-info');
     const listingStatus = node('div', undefined, 'titan-listing-state');
@@ -144,25 +190,9 @@ export function mountTitanDetail({ getCollection, makeImage, mediaConfig }) {
     listingStatus.append(price, listingNote);
     info.append(listingStatus);
     renderTraits(info, item, traitCounts, itemsById.size);
-    const uniqueness = node('div');
-    const uniquenessDetails = disclosure('Uniqueness', uniqueness);
-    uniquenessDetails.ontoggle = () => {
-      if (!uniquenessDetails.open || uniqueness.childNodes.length) return;
-      const score = getCollectionTraitRanks(itemsById, traitCounts)?.get(item.id);
-      if (!score) {
-        uniqueness.append(node('p', 'Uniqueness unavailable.', 'titan-detail-note'));
-        return;
-      }
-      const facts = node('dl', undefined, 'titan-facts');
-      facts.append(factsRow('Uniqueness', percent.format(score.shareWithLowerScore)),
-        factsRow('Collection trait rank', `#${score.rank.toLocaleString()} of ${COLLECTION_SIZE.toLocaleString()}`));
-      uniqueness.append(facts, node('p', 'Uniqueness compares the average rarity of the Titan’s artwork traits with the collection.', 'titan-detail-note'));
-    };
-    const history = node('div');
-    history.append(node('p', 'Checking sales…', 'titan-detail-note'));
-    info.append(uniquenessDetails, disclosure('Sale history', history));
+    const history = renderAdditionalDetails(info, item, collectionCard, itemsById, traitCounts);
 
-    content.replaceChildren(identity, portrait(item, makeImage, mediaConfig), info);
+    content.replaceChildren(identity, portrait(item, makeImage, mediaConfig, { house, wayup: collectionCard ? wayup : null }), info);
     dialog.scrollTop = 0;
     dialog.showModal();
     close.focus({ preventScroll: true });
@@ -175,11 +205,11 @@ export function mountTitanDetail({ getCollection, makeImage, mediaConfig }) {
       const checked = checkedAt.format(new Date(feed.checkedAt));
       listingNote.textContent = activeListing ? `Listed · Checked ${checked}` : `Checked ${checked} · Realtap`;
       if (activeListing?.rank) listingNote.append(node('span', ` · Realtap rarity rank #${activeListing.rank.toLocaleString()}`));
-      renderHistory(history, feed.sales, item.id);
+      if (history) renderHistory(history, feed.sales, item.id);
     }).catch(() => {
       if (!dialog.open || !content.contains(info)) return;
       price.textContent = 'Listing data unavailable';
-      renderHistory(history, null, item.id);
+      if (history) renderHistory(history, null, item.id);
     });
   };
 }
