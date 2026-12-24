@@ -124,7 +124,7 @@ test('owner analytics need only owned asset IDs and the published indexes', () =
   });
   assert.equal(owner.character.lowEvidence, true);
   assert.deepEqual(owner.character.highlights, []);
-  assert.equal(owner.pairings.ruleVersion, '1.1.0');
+  assert.equal(owner.pairings.ruleVersion, '1.2.0');
   assert.equal(owner.traitCounts[humanKey], 1);
   assert.equal(owner.pyramid.titanCount, 1);
   assert.equal(owner.pyramid.completed, 0);
@@ -154,17 +154,19 @@ test('unexpected pairings rank deterministically and reconcile complete and owne
   const pairSnapshot = { ...snapshot, assets: [...pairAssets, ...fillers] };
   const analytics = buildCollectionAnalytics(pairSnapshot);
   const owner = buildOwnerAnalytics([pairAssets[0].assetId, pairAssets[1].assetId, pairAssets[3].assetId], analytics);
-  assert.equal(owner.pairings.ruleVersion, '1.1.0');
+  assert.equal(owner.pairings.ruleVersion, '1.2.0');
   assert.equal(owner.pairings.minimumCollectionCount, 2);
   assert.equal(owner.pairings.maximumCollectionPercentage, 2);
   const first = owner.pairings.highlights[0];
   assert.deepEqual([first.left.category, first.left.value, first.right.category, first.right.value], ['Class', 'Royal', 'Eyes', 'Blue']);
   assert.equal(first.ownedCount, 2);
   assert.equal(first.collectionCount, 2);
-  assert.equal(first.representativeIndex, 0);
+  assert.deepEqual(owner.pairings.highlights.map(pair => pair.representativeIndex), [1, 0, 3]);
   assert.deepEqual(first.matchingOwnedIndexes, [0, 1]);
   assert.deepEqual(first.matchingCollectionIndexes, [0, 1]);
   assert.ok(first.lift >= 1.25);
+  assert.equal(new Set(owner.pairings.highlights.map(pair => pair.representativeIndex)).size, owner.pairings.highlights.length);
+  assert.ok(owner.pairings.highlights.every(pair => pair.matchingOwnedIndexes.includes(pair.representativeIndex)));
   assert.deepEqual(owner.pairings.highlights.slice(0, 2).map(highlight => [highlight.left.value, highlight.right.value]), [
     ['Royal', 'Blue'],
     ['Blue', 'Human'],
@@ -190,6 +192,28 @@ test('Rare alliances show at most ten distinct ranked pairs and retain shorter r
   assert.equal(pairs(owned.slice(0, 4)).length, 4);
   assert.equal(pairs(owned.slice(0, 1)).length, 1);
   assert.deepEqual(pairs([]), []);
+});
+
+test('Rare alliances skip repeat Titans before limiting the ranking to ten', () => {
+  // The first owned Titan has 15 eligible pairs that all rank above the other nine.
+  const traits = { Class: 'Royal', Eyes: 'Blue', Head: 'Crown', Skin: 'Gold', Face: 'Mask', Back: 'Wings' };
+  const featured = [makeAsset(1, traits), makeAsset(2, traits)];
+  for (let i = 0; i < 9; i++) {
+    const pair = { Outfit: `Coat ${i}`, Skin: `Stone ${i}` };
+    featured.push(makeAsset(3 + i * 2, pair), makeAsset(4 + i * 2, pair));
+  }
+  const fillers = Array.from({ length: 80 }, (_, i) => makeAsset(100 + i, { Head: `Unique ${i}` }));
+  const analytics = buildCollectionAnalytics({ ...snapshot, assets: [...featured, ...fillers] });
+  const owned = featured.filter((_, i) => i % 2 === 0).map(asset => asset.assetId);
+  const one = buildOwnerAnalytics(owned.slice(0, 1), analytics);
+  assert.equal(Object.keys(one.pairCounts).length, 15);
+  assert.equal(one.pairings.highlights.length, 1);
+  const top = buildOwnerAnalytics(owned, analytics).pairings.highlights;
+  assert.equal(top.length, 10);
+  assert.equal(top[0].key, one.pairings.highlights[0].key);
+  assert.equal(new Set(top.map(pair => pair.representativeIndex)).size, 10);
+  assert.equal(new Set(top.map(pair => pair.key)).size, 10);
+  assert.equal(buildOwnerAnalytics(owned, analytics, () => 'shared-image').pairings.highlights.length, 1);
 });
 
 test('Fortress highlights, pairings, and the Vault exclude four trait categories', () => {

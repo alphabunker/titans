@@ -1,6 +1,7 @@
 import { COLLECTION_SIZE, CONTRACT_VERSION, assertAnalyticsSnapshot, assertCollectionSnapshot } from './contracts.js';
 import { COLLECTION_CHARACTER_RULE, FORTRESS_RULES_VERSION, PLACEHOLDER_VALUES, PYRAMID_RULE, RARITY_BANDS, RARITY_RULE_VERSION, UNEXPECTED_PAIRINGS_RULE } from './fortress-rules.js';
 import { normalizeComparisonKey } from './metadata-normalizer.js';
+import { selectDistinctHighlights } from './character-portraits.js';
 
 const KEY_SEPARATOR = '\u001f';
 const traitKey = trait => `${trait.normalizedCategory}${KEY_SEPARATOR}${trait.normalizedValue}`;
@@ -165,7 +166,7 @@ function intersectSortedIndexes(left, right) {
  * Derive owner-specific analytics without a provider or blockchain call.
  * The only visitor-specific input is the list of owned asset IDs.
  */
-export function buildOwnerAnalytics(ownedAssetIds, analytics) {
+export function buildOwnerAnalytics(ownedAssetIds, analytics, portraitKeyAtIndex = index => index) {
   assertAnalyticsSnapshot(analytics);
   if (!Array.isArray(ownedAssetIds) || ownedAssetIds.some(assetId => typeof assetId !== 'string')) {
     throw new TypeError('ownedAssetIds must be an array of strings');
@@ -236,7 +237,7 @@ export function buildOwnerAnalytics(ownedAssetIds, analytics) {
     }
   }
 
-  const pairingHighlights = Object.entries(pairCounts)
+  const rankedPairings = Object.entries(pairCounts)
     .flatMap(([key, ownedCount]) => {
       const pair = analytics.pairFrequencies[key];
       if (!pair || ownedCount < 1 || pair.count < UNEXPECTED_PAIRINGS_RULE.minimumCollectionCount) return [];
@@ -268,7 +269,6 @@ export function buildOwnerAnalytics(ownedAssetIds, analytics) {
         collectionPercentage,
         lift,
         surpriseScore,
-        representativeIndex: matchingOwnedIndexes[0],
         matchingOwnedIndexes,
         matchingCollectionIndexes,
       }];
@@ -277,8 +277,8 @@ export function buildOwnerAnalytics(ownedAssetIds, analytics) {
       || right.ownedCount - left.ownedCount
       || left.collectionCount - right.collectionCount
       || left.left.key.localeCompare(right.left.key)
-      || left.right.key.localeCompare(right.right.key))
-    .slice(0, UNEXPECTED_PAIRINGS_RULE.maximumHighlights);
+      || left.right.key.localeCompare(right.right.key));
+  const pairingHighlights = selectDistinctHighlights(rankedPairings, portraitKeyAtIndex, UNEXPECTED_PAIRINGS_RULE.maximumHighlights);
 
   const pyramidTiers = PYRAMID_RULE.tiers.map(tier => {
     const normalizedClass = normalizeComparisonKey(tier.classValue);

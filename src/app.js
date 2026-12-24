@@ -1,5 +1,5 @@
 import { buildOwnerAnalytics } from './analytics.js';
-import { selectCharacterPortraits } from './character-portraits.js';
+import { portraitKey, selectCharacterPortraits } from './character-portraits.js';
 import { publicAnalyticsProvider, publicCollectionProvider, snapshotItems } from './data.js';
 import { explore, traitOptionCounts } from './explorer.js';
 import { connectCip30Wallet, listCip30Wallets, lookupPortfolio } from './fortress-entry.js';
@@ -761,7 +761,7 @@ function errorTitle(code) {
 
 function renderPortfolio(session, portfolio) {
   fortressSession = { ...session, portfolio };
-  const owner = analytics ? buildOwnerAnalytics(portfolio.assetIds, analytics) : null;
+  const owner = analytics ? buildOwnerAnalytics(portfolio.assetIds, analytics, index => portraitKey(itemAtAnalyticsIndex(index))) : null;
   const canonicalOwned = owner?.summary.titans ?? portfolio.assetIds.filter(assetId => items.some(item => item.id === assetId)).length;
   $('#fortress-title-prefix').textContent = 'Welcome to the';
   const source = $('#portfolio-source');
@@ -1147,9 +1147,8 @@ function renderUnexpectedPairings(owner) {
     grid.id = 'pairings-grid';
     grid.setAttribute('role', 'group');
     grid.setAttribute('aria-labelledby', 'pairings-title');
-    const portraits = selectCharacterPortraits(owner.pairings.highlights, itemAtAnalyticsIndex);
     for (const pairing of owner.pairings.highlights) {
-      const representative = portraits.get(pairing.key) ?? itemAtAnalyticsIndex(pairing.representativeIndex);
+      const representative = itemAtAnalyticsIndex(pairing.representativeIndex);
       if (!representative) continue;
       const card = el('article', undefined, 'pairing-card');
       const visual = el('div', undefined, 'pairing-visual');
