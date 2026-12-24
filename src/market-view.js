@@ -132,14 +132,19 @@ export function mountMarket({ getCollection, makeImage, showDetail }) {
   let visible = pageSize;
   let lastLoaded = 0;
   let loading = false;
+  let requestedAsset;
 
-  function render(start = 0) {
+  function render({ start = 0, targetId } = {}) {
+    const target = targetId ? market.entries.find(entry => entry.id === targetId) : null;
+    if (target && filter.value && filter.value !== target.className) filter.value = '';
     const rows = filterMarket(market.entries, filter.value, sort.value);
+    const targetIndex = target ? rows.indexOf(target) : -1;
+    if (targetIndex >= 0) visible = Math.max(visible, Math.ceil((targetIndex + 1) / pageSize) * pageSize);
     const displayed = rows.slice(start, visible);
     const count = rows.length === 1 ? '1 active listing' : `${rows.length.toLocaleString()} active listings`;
     const message = rows.length ? `${count} · Checked ${dateFormat.format(checkedAt)}`
       : `No active listings${filter.value ? ' in this class' : ' right now'}.`;
-    status.textContent = message;
+    status.textContent = targetId && !target ? `This Titan is no longer in the listings feed. ${message}` : message;
     const fragment = document.createDocumentFragment();
     for (const entry of displayed) {
       fragment.append(listingCard(entry, market, makeImage, showDetail));
@@ -147,10 +152,15 @@ export function mountMarket({ getCollection, makeImage, showDetail }) {
     if (start) cards.append(fragment);
     else cards.replaceChildren(fragment);
     more.hidden = visible >= rows.length;
+    if (targetIndex >= 0) {
+      const card = cards.children[targetIndex];
+      card.scrollIntoView({ block: 'center' });
+      card.querySelector('button').focus({ preventScroll: true });
+    }
   }
 
   async function load() {
-    if (loading || Date.now() - lastLoaded < 300_000) return;
+    if (loading) return;
     loading = true;
     controls.hidden = true;
     more.hidden = true;
@@ -167,7 +177,7 @@ export function mountMarket({ getCollection, makeImage, showDetail }) {
       if (market.floorsByClass.has(selectedClass)) filter.value = selectedClass;
       lastLoaded = +checkedAt;
       controls.hidden = false;
-      render();
+      render({ targetId: section.hidden ? null : requestedAsset });
     } catch {
       const retry = el('button', 'secondary-action', 'Retry');
       retry.type = 'button';
@@ -187,11 +197,15 @@ export function mountMarket({ getCollection, makeImage, showDetail }) {
   more.onclick = () => {
     const firstNew = visible;
     visible += pageSize;
-    render(firstNew);
+    render({ start: firstNew });
     cards.children[firstNew]?.querySelector('button')?.focus();
   };
-  const observer = new IntersectionObserver(entries => {
-    if (entries.some(entry => entry.isIntersecting)) load();
-  }, { rootMargin: '400px 0px' });
-  observer.observe(section);
+  return function openMarket(targetId) {
+    requestedAsset = targetId;
+    if (market && !loading && Date.now() - lastLoaded < 300_000) {
+      if (requestedAsset) render({ targetId: requestedAsset });
+      return;
+    }
+    load();
+  };
 }

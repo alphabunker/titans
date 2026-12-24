@@ -35,8 +35,13 @@ dialog{background:var(--panel);border-color:var(--accent)}.close{border-color:va
 @media(max-width:900px){header{grid-template-columns:1fr auto}.site-nav a{padding:0 12px}.fortress-hero{grid-template-columns:minmax(0,1fr) minmax(280px,400px);gap:28px}.entry-card{padding:20px}}
 @media(max-width:680px){header{height:auto;min-height:82px;padding-top:10px;grid-template-columns:1fr}.brand{justify-self:center}.site-nav{height:42px;justify-self:center}.site-nav a{padding:0 16px}.fortress-hero{grid-template-columns:1fr;padding:36px 0 42px;gap:28px}.fortress-hero h1 strong{font-size:40px}.fortress-art{max-width:420px;justify-self:start}.entry-grid{grid-template-columns:1fr}.entry-card{min-height:0}.fortress-status{align-items:start;flex-direction:column;gap:7px}.fortress-status strong{min-width:0}.portfolio-result{padding:14px}.portfolio-result-head{align-items:flex-start;flex-direction:column;gap:7px}.portfolio-overview{grid-template-columns:1fr;margin-top:8px}.portfolio-overview>div,.portfolio-overview>div:first-child{padding:8px 0;border-right:0;border-bottom:1px solid var(--selected)}.portfolio-overview>div:last-child{border-bottom:0}}
 
-.site-market-link {
+.site-links {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
   justify-self: end;
+}
+.site-links a {
   padding: .55rem .75rem;
   border: 1px solid var(--selected);
   border-radius: .35rem;
@@ -45,26 +50,28 @@ dialog{background:var(--panel);border-color:var(--accent)}.close{border-color:va
   text-decoration: none;
   white-space: nowrap;
 }
-.site-market-link:hover { border-color: var(--accent); color: #fff; }
+.site-links a:hover { border-color: var(--accent); color: #fff; }
 
 @media (max-width: 900px) {
-  header { grid-template-columns: minmax(0, 1fr) auto auto; gap: 1rem; }
-}
-
-@media (max-width: 800px) {
   header { height: auto; padding-top: .65rem; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem .75rem; }
   .brand { justify-self: start; }
-  .site-market-link { grid-column: 2; grid-row: 1; }
+  .site-links { grid-column: 2; grid-row: 1; }
   .site-nav { grid-column: 1 / -1; height: 42px; justify-self: center; }
 }
 
 @media (max-width: 460px) {
   .brand { gap: .35rem; }
   .brand-logo { width: 34px; height: 34px; }
-  .site-market-link { padding-inline: .5rem; font-size: .72rem; }
+  .site-links a { padding-inline: .5rem; font-size: .72rem; }
   .site-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
   .site-nav a { padding-inline: 4px; font-size: .575rem; letter-spacing: .04em; text-align: center; }
   .site-nav a::after { left: 4px; right: 4px; }
+}
+
+@media (max-width: 385px) {
+  header { grid-template-columns: minmax(0, 1fr); }
+  .site-links { grid-column: 1; grid-row: 2; }
+  .site-nav { grid-row: 3; }
 }
 
 /* Owner summary and collection character */

@@ -49,16 +49,17 @@ function renderTraits(panel, item, traitCounts, total) {
   panel.append(list);
 }
 
-function portrait(item, makeImage, mediaConfig) {
+function portrait(item, makeImage, mediaConfig, marketLink) {
   const visual = node('div', undefined, 'titan-detail-visual');
-  visual.append(makeImage(item));
+  const media = node('div', undefined, 'titan-detail-art-meta');
+  if (marketLink) media.append(marketLink);
+  visual.append(makeImage(item), media);
   let identity;
   try {
     identity = resolveIpfsImageUrl(item, mediaConfig);
   } catch {
     return visual;
   }
-  const media = node('div', undefined, 'titan-detail-art-meta');
   const download = node('button', 'Download artwork', 'titan-detail-action');
   download.type = 'button';
   const state = node('span', '', 'titan-detail-note');
@@ -87,8 +88,8 @@ function portrait(item, makeImage, mediaConfig) {
       download.disabled = false;
     }
   };
-  media.append(download, state);
-  visual.append(media);
+  media.prepend(download);
+  media.append(state);
   return visual;
 }
 
@@ -108,7 +109,7 @@ function renderHistory(panel, sales, itemId) {
   panel.replaceChildren(node('p', 'Indexed sales in the past 90 days', 'titan-detail-note'), list);
 }
 
-function animateFromMarketCard(dialog, card) {
+function animateFromCard(dialog, card) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const from = card.getBoundingClientRect();
   const to = dialog.getBoundingClientRect();
@@ -131,7 +132,7 @@ export function mountTitanDetail({ getCollection, makeImage, mediaConfig }) {
   close.onclick = () => dialog.close();
   dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
 
-  return function showDetail(item, { fromCard } = {}) {
+  return function showDetail(item, { fromCard, showMarketLink = false } = {}) {
     opening?.cancel();
     const { itemsById, traitCounts } = getCollection();
     const identity = node('div', undefined, 'titan-detail-identity');
@@ -151,6 +152,15 @@ export function mountTitanDetail({ getCollection, makeImage, mediaConfig }) {
     const assetName = item.id.slice(collection.policyId.length);
     actions.append(externalLink('Titan on Wayup', `${collection.sourceUrl}/asset/${encodeURIComponent(assetName)}`, 'titan-detail-action'));
     summary.append(listing, actions);
+
+    const marketLink = showMarketLink ? node('a', 'View market card', 'titan-detail-action') : null;
+    if (marketLink) {
+      marketLink.hidden = true;
+      marketLink.href = `#market-deals?asset=${encodeURIComponent(item.id)}`;
+      marketLink.onclick = event => {
+        if (!event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) dialog.close();
+      };
+    }
 
     const tablist = node('div', undefined, 'titan-detail-tabs');
     tablist.setAttribute('role', 'tablist');
@@ -208,14 +218,15 @@ export function mountTitanDetail({ getCollection, makeImage, mediaConfig }) {
     tablist.append(...tabs.map(({ tab }) => tab));
     selectTab(0);
     info.append(summary, tablist, traits, uniqueness, history);
-    content.replaceChildren(identity, portrait(item, makeImage, mediaConfig), info);
+    content.replaceChildren(identity, portrait(item, makeImage, mediaConfig, marketLink), info);
     dialog.scrollTop = 0;
     dialog.showModal();
     close.focus({ preventScroll: true });
-    opening = fromCard ? animateFromMarketCard(dialog, fromCard) : null;
+    opening = fromCard ? animateFromCard(dialog, fromCard) : null;
 
     fetchMarketFeed().then(feed => {
       const active = feed.listings.find(entry => entry.id === item.id);
+      if (active && marketLink) marketLink.hidden = false;
       price.textContent = active ? formatAda(active.price) : 'No active listing';
       const checked = checkedAt.format(new Date(feed.checkedAt));
       listingNote.textContent = active ? `Listed · Checked ${checked}` : `Checked ${checked} · Realtap`;

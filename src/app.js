@@ -502,7 +502,7 @@ function renderTable(visible, root) {
     const nameCell = el('td');
     const button = el('button', item.name, 'text-button');
     button.type = 'button';
-    button.onclick = () => showDetail(item);
+    button.onclick = () => showDetail(item, { showMarketLink: true });
     nameCell.append(button);
     row.append(nameCell);
     categories.forEach(key => row.append(el('td', item.traits[key] ?? '—')));
@@ -522,11 +522,12 @@ function renderGrid(visible, root) {
     const button = el('button', undefined, 'card-open');
     button.type = 'button';
     button.setAttribute('aria-label', `View ${item.name}`);
+    button.setAttribute('aria-haspopup', 'dialog');
     button.append(art(item));
-    button.onclick = () => showDetail(item);
+    button.onclick = () => showDetail(item, { fromCard: button, showMarketLink: true });
     const info = el('div', undefined, 'card-info');
     info.append(
-      el('span', item.number ? `TITAN #${item.number}` : 'VERIFIED TITAN', 'eyebrow'),
+      el('span', item.number ? `#${item.number}` : 'VERIFIED TITAN', 'eyebrow'),
       el('h3', item.name),
       el('p', item.traits.Class ?? 'Class unavailable', 'muted'),
     );
@@ -678,7 +679,7 @@ function activateView() {
   if (location.hash === '#fortress-market') {
     history.replaceState(history.state, '', '#market-deals');
   }
-  const route = location.hash.slice(1);
+  const [route, params] = location.hash.slice(1).split('?', 2);
   const view = Object.hasOwn(viewTitles, route) ? route : 'collection';
   for (const page of document.querySelectorAll('.page-view')) page.hidden = page.id !== `${view}-page`;
   document.querySelectorAll('[data-view-link]').forEach(link => {
@@ -688,6 +689,7 @@ function activateView() {
   document.title = viewTitles[view];
   if (view === 'fortress') renderWallets();
   window.scrollTo(0, 0);
+  if (view === 'market-deals') openMarket(new URLSearchParams(params).get('asset'));
 }
 
 function setFortressBusy(busy) {
@@ -1230,10 +1232,8 @@ $('#address-form').onsubmit = async event => {
 $('#scan-wallets').onclick = renderWallets;
 $('#refresh-portfolio').onclick = refreshFortressSession;
 $('#clear-portfolio').onclick = clearFortressSession;
-window.addEventListener('hashchange', activateView);
-
 const initialCollection = initialize();
-mountMarket({
+const openMarket = mountMarket({
   getCollection: async () => {
     await initialCollection;
     return { itemsById, traitCounts };
@@ -1241,5 +1241,6 @@ mountMarket({
   makeImage: art,
   showDetail,
 });
+window.addEventListener('hashchange', activateView);
 activateView();
 await initialCollection;
