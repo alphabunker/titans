@@ -182,7 +182,7 @@ function showPyramidDetail(tier, trigger, nextTarget) {
   const title = el('h2', tier.isTitan ? 'Titan class' : `${tier.classValue} rank`);
   title.id = 'pyramid-detail-title';
   const intro = el('p', tier.isTitan
-    ? `${tier.owned.toLocaleString()} owned. The Titan class is tracked separately and never changes pyramid completion.`
+    ? `${tier.owned.toLocaleString()} owned. Each Titan can crown one complete five-rank pyramid.`
     : `${tier.owned.toLocaleString()} owned · ${tier.required.toLocaleString()} required per pyramid · ${tier.missingForNext.toLocaleString()} still needed for Pyramid ${nextTarget}.`, 'pyramid-dialog-intro');
   const tablist = el('div', undefined, 'pyramid-tabs');
   tablist.setAttribute('role', 'tablist');
@@ -1017,8 +1017,16 @@ function renderTitansPyramid(owner) {
   const { pyramid } = owner;
   const layout = el('div', undefined, 'pyramid-layout');
   const summary = el('div', undefined, 'pyramid-summary');
+  if (pyramid.titanClassPyramids > 0) {
+    const crowned = el('div', undefined, 'pyramid-titan-completed');
+    crowned.append(
+      el('strong', pyramid.titanClassPyramids.toLocaleString()),
+      el('span', pyramid.titanClassPyramids === 1 ? 'Titan Class Pyramid' : 'Titan Class Pyramids'),
+    );
+    summary.append(crowned);
+  }
   const completed = el('div', undefined, 'pyramid-completed');
-  completed.append(el('strong', pyramid.completed.toLocaleString()), el('span', `${pyramid.completed === 1 ? 'complete pyramid' : 'complete pyramids'}`));
+  completed.append(el('strong', pyramid.completed.toLocaleString()), el('span', pyramid.completed === 1 ? 'complete pyramid' : 'complete pyramids'));
   const next = el('div', undefined, 'pyramid-next');
   next.append(
     el('span', `NEXT ATTAINABLE PYRAMID ${pyramid.nextTarget}`, 'eyebrow'),
@@ -1049,7 +1057,7 @@ function renderTitansPyramid(owner) {
   ranks.append(...pyramid.tiers.map((tier, index) => pyramidTierButton(tier, index + 1, pyramid.nextTarget)));
   const titanBox = el('button', undefined, 'pyramid-titan-box');
   titanBox.type = 'button';
-  titanBox.setAttribute('aria-label', `${pyramid.titanCount} Titan-class NFTs owned; excluded from pyramid completion`);
+  titanBox.setAttribute('aria-label', `View Titan class holdings (${pyramid.titanCount})`);
   const titanTier = {
     isTitan: true,
     classValue: 'Titan',

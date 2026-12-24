@@ -383,6 +383,7 @@ export function buildOwnerAnalytics(ownedAssetIds, analytics) {
       ruleVersion: PYRAMID_RULE.version,
       requiredPerPyramid: PYRAMID_RULE.tiers.reduce((total, tier) => total + tier.required, 0),
       completed,
+      titanClassPyramids: Math.min(completed, titanOwnedIndexes.length),
       nextTarget,
       totalMissingForNext: pyramidTiersWithShortages.reduce((total, tier) => total + tier.missingForNext, 0),
       titanCount: titanOwnedIndexes.length,

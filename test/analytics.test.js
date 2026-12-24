@@ -128,6 +128,7 @@ test('owner analytics need only owned asset IDs and the published indexes', () =
   assert.equal(owner.traitCounts[humanKey], 1);
   assert.equal(owner.pyramid.titanCount, 1);
   assert.equal(owner.pyramid.completed, 0);
+  assert.equal(owner.pyramid.titanClassPyramids, 0);
   assert.equal(owner.miniCollections['royal-humans'].owned, 1);
   assert.equal(owner.miniCollections['royal-humans'].total, 1);
   assert.equal(owner.miniCollections['royal-humans'].ownerPercentage, 100);
@@ -238,6 +239,7 @@ test('pyramid reports exact zero, partial, complete, and multiple-complete progr
   assert.equal(partial.totalMissingForNext, 2);
   assert.deepEqual(partial.tiers.map(tier => tier.missingForNext), [1, 1, 0, 0, 0]);
   assert.equal(partial.titanCount, 2);
+  assert.equal(partial.titanClassPyramids, 1);
   assert.equal(partial.tiers[0].matchingOwnedIndexes.length, 1);
   assert.equal(partial.tiers[0].matchingCollectionIndexes.length, 3);
   assert.equal(partial.titanOwnedIndexes.length, 2);
@@ -255,15 +257,21 @@ test('pyramid reports exact zero, partial, complete, and multiple-complete progr
   assert.deepEqual(multiple.tiers.map(tier => tier.missingForNext), [1, 0, 0, 0, 0]);
   assert.equal(multiple.totalMissingForNext, 1);
   assert.equal(multiple.titanCount, 3);
+  assert.equal(multiple.titanClassPyramids, 3);
   assert.equal(multiple.requiredPerPyramid, 5);
   assert.equal(multiple.ruleVersion, '2.0.0');
   assert.equal(analytics.indexes.pyramid.rule.enhancedVersion, null);
+
+  const titanLimited = buildOwnerAnalytics(choose({ Royal: 3, Mystic: 3, Military: 3, Townsfolk: 3, Peasant: 3, Titan: 2 }), analytics).pyramid;
+  assert.equal(titanLimited.completed, 3);
+  assert.equal(titanLimited.titanClassPyramids, 2);
 
   const legacyIndexedAnalytics = structuredClone(analytics);
   legacyIndexedAnalytics.indexes.pyramid.rule.version = '1.0.0';
   legacyIndexedAnalytics.indexes.pyramid.rule.tiers.forEach((tier, index) => { tier.required = index + 1; });
   const migrated = buildOwnerAnalytics(choose({ Royal: 1, Mystic: 1, Military: 1, Townsfolk: 1, Peasant: 1 }), legacyIndexedAnalytics).pyramid;
   assert.equal(migrated.completed, 1);
+  assert.equal(migrated.titanClassPyramids, 0);
   assert.equal(migrated.requiredPerPyramid, 5);
   assert.equal(migrated.ruleVersion, '2.0.0');
 });

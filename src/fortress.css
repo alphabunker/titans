@@ -66,6 +66,20 @@
 .character-open::after { float: right; content: '→'; }
 .character-open:hover, .character-open:focus-visible { border-color: var(--accent); background: #37273f; }
 
+.pyramid-titan-completed {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .25rem .6rem;
+  margin-bottom: .85rem;
+  padding: .55rem .75rem;
+  border: 1px solid #b995c4;
+  border-inline-start-width: 3px;
+  background: linear-gradient(100deg, #392741, #201825);
+  color: #ead0ef;
+}
+.pyramid-titan-completed strong { font: 1.85rem/1 Georgia, serif; }
+.pyramid-titan-completed span { font-size: .8rem; font-weight: 600; }
 .pyramid-shortages { margin-top: .9rem; }
 .pyramid-shortages ul {
   display: flex;
@@ -96,14 +110,14 @@
 .pyramid-capstone .pyramid-tier-owned strong { color: #e1b5ed; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .pyramid-ranks { --glow-step: 170ms; --glow-duration: 360ms; }
+  .pyramid-ranks { --glow-step: 250ms; --glow-duration: 480ms; }
   .pyramid-ranks.is-awaiting-reveal .pyramid-capstone { visibility: hidden; }
   .pyramid-ranks.is-revealing .pyramid-tier:not(.pyramid-capstone) {
     animation: pyramid-rank-glow var(--glow-duration) ease-in-out
       calc((var(--tier-count) - var(--rank)) * var(--glow-step));
   }
   .pyramid-ranks.is-revealing .pyramid-capstone {
-    animation: pyramid-capstone-reveal 480ms ease-out
+    animation: pyramid-capstone-reveal 600ms ease-out
       calc((var(--tier-count) - 1) * var(--glow-step) + var(--glow-duration)) both;
   }
   @keyframes pyramid-rank-glow {
