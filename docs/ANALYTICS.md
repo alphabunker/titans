@@ -83,7 +83,7 @@ does not call Koios or another blockchain provider.
 
 ## Unexpected Pairings
 
-Unexpected Pairings rule `1.0.0` is defined in `src/fortress-rules.js`. The
+Rare Alliances (Unexpected Pairings) rule `1.1.0` is defined in `src/fortress-rules.js`. The
 owner calculation starts only with cross-category pairs already present in an
 owned Titan and applies these eligibility rules:
 
@@ -102,8 +102,10 @@ Eligible pairs receive a deterministic surprise score:
 
 Results sort by score descending, owned support descending, collection support
 ascending, left normalized trait key ascending, then right normalized trait
-key ascending. The first three are shown. The first matching owned canonical
-index supplies the card image. For each result, the browser intersects the two
+key ascending. The Fortress shows up to ten distinct qualifying pairs in a
+single row. Arrows or swiping move through three visible cards on desktop,
+two on tablets, and one on phones. Each card uses a matching owned portrait,
+favoring different artwork when possible. For each result, the browser intersects the two
 precomputed trait indexes and verifies that the derived complete and owned
 subsets exactly match the stored pair and owner counts before returning the
 result.

@@ -140,8 +140,8 @@ export const COLLECTION_CHARACTER_RULE = Object.freeze({
 });
 
 export const UNEXPECTED_PAIRINGS_RULE = Object.freeze({
-  version: '1.0.0',
-  maximumHighlights: 3,
+  version: '1.1.0',
+  maximumHighlights: 10,
   minimumCollectionCount: 2,
   maximumCollectionPercentage: 2,
   minimumLift: 1.25,

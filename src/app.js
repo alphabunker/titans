@@ -20,6 +20,7 @@ let fortressSession = null;
 let discoveredWallets = [];
 let pairingReturnFocus = null;
 let pairingDetailTransition = false;
+let pairingResizeObserver = null;
 let pyramidReturnFocus = null;
 let pyramidDetailTransition = false;
 let pyramidRevealObserver = null;
@@ -776,7 +777,7 @@ function renderPortfolio(session, portfolio) {
   $('#clear-portfolio').textContent = 'Disconnect';
   renderTitansPyramid(owner);
   renderCollectionCharacter(owner);
-  renderUnexpectedPairings(owner, portfolio);
+  renderUnexpectedPairings(owner);
   renderRareDetails(owner);
   renderMiniCollections(owner);
   $('#fortress-entry').hidden = true;
@@ -1094,9 +1095,37 @@ function renderTitansPyramid(owner) {
   }
 }
 
-function renderUnexpectedPairings(owner, portfolio) {
+function enablePairingCarousel(grid, controls) {
+  const [previous, next] = controls.querySelectorAll('button');
+  const range = controls.querySelector('[role="status"]');
+  const count = grid.childElementCount;
+  const step = () => grid.children[1].offsetLeft - grid.children[0].offsetLeft;
+  const update = () => {
+    const stride = step();
+    if (!stride) return;
+    const visible = Math.round(grid.clientWidth / stride);
+    const start = Math.max(0, Math.min(count - visible, Math.round(grid.scrollLeft / stride)));
+    const end = Math.min(start + visible, count);
+    controls.hidden = count <= visible;
+    previous.disabled = start === 0;
+    next.disabled = end === count;
+    const label = visible === 1 ? `${start + 1} of ${count}` : `${start + 1}–${end} of ${count}`;
+    if (range.textContent !== label) range.textContent = label;
+  };
+  previous.onclick = () => grid.scrollBy({ left: -step() });
+  next.onclick = () => grid.scrollBy({ left: step() });
+  grid.onscroll = update;
+  pairingResizeObserver = new ResizeObserver(update);
+  pairingResizeObserver.observe(grid);
+  update();
+}
+
+function renderUnexpectedPairings(owner) {
   const section = $('#unexpected-pairings');
   const root = $('#pairings-content');
+  const controls = section.querySelector('.pairings-controls');
+  pairingResizeObserver?.disconnect();
+  controls.hidden = true;
   root.replaceChildren();
   section.hidden = false;
   if (!owner) {
@@ -1115,8 +1144,12 @@ function renderUnexpectedPairings(owner, portfolio) {
     root.append(empty);
   } else {
     const grid = el('div', undefined, 'pairings-grid');
+    grid.id = 'pairings-grid';
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-labelledby', 'pairings-title');
+    const portraits = selectCharacterPortraits(owner.pairings.highlights, itemAtAnalyticsIndex);
     for (const pairing of owner.pairings.highlights) {
-      const representative = itemAtAnalyticsIndex(pairing.representativeIndex);
+      const representative = portraits.get(pairing.key) ?? itemAtAnalyticsIndex(pairing.representativeIndex);
       if (!representative) continue;
       const card = el('article', undefined, 'pairing-card');
       const visual = el('div', undefined, 'pairing-visual');
@@ -1138,6 +1171,7 @@ function renderUnexpectedPairings(owner, portfolio) {
       grid.append(card);
     }
     root.append(grid);
+    if (grid.childElementCount > 1) enablePairingCarousel(grid, controls);
   }
 }
 
@@ -1231,6 +1265,7 @@ async function beginWalletSession(wallet) {
 
 function clearFortressSession() {
   fortressSession = null;
+  pairingResizeObserver?.disconnect();
   pyramidRevealObserver?.disconnect();
   $('#fortress-title-prefix').textContent = 'Enter the';
   $('#portfolio-result').hidden = true;

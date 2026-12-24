@@ -103,7 +103,17 @@
           <div id="character-content"></div>
         </section>
         <section id="unexpected-pairings" class="unexpected-pairings" aria-labelledby="pairings-title" hidden>
-          <div class="pairings-heading"><div><h2 id="pairings-title">Rare <em>alliances.</em></h2></div><p>When uncommon traits meet, the Fortress takes notice.</p></div>
+          <div class="pairings-heading">
+            <div>
+              <h2 id="pairings-title">Rare <em>alliances.</em></h2>
+              <p>When uncommon traits meet, the Fortress takes notice.</p>
+            </div>
+            <div class="pairings-controls" role="group" aria-label="Browse rare alliances" hidden>
+              <button type="button" aria-label="Previous alliance" aria-controls="pairings-grid">←</button>
+              <span role="status" aria-atomic="true"></span>
+              <button type="button" aria-label="Next alliance" aria-controls="pairings-grid">→</button>
+            </div>
+          </div>
           <div id="pairings-content"></div>
         </section>
         <section id="rare-details" class="rare-details" aria-labelledby="rare-details-title" hidden>

@@ -124,7 +124,7 @@ test('owner analytics need only owned asset IDs and the published indexes', () =
   });
   assert.equal(owner.character.lowEvidence, true);
   assert.deepEqual(owner.character.highlights, []);
-  assert.equal(owner.pairings.ruleVersion, '1.0.0');
+  assert.equal(owner.pairings.ruleVersion, '1.1.0');
   assert.equal(owner.traitCounts[humanKey], 1);
   assert.equal(owner.pyramid.titanCount, 1);
   assert.equal(owner.pyramid.completed, 0);
@@ -154,7 +154,7 @@ test('unexpected pairings rank deterministically and reconcile complete and owne
   const pairSnapshot = { ...snapshot, assets: [...pairAssets, ...fillers] };
   const analytics = buildCollectionAnalytics(pairSnapshot);
   const owner = buildOwnerAnalytics([pairAssets[0].assetId, pairAssets[1].assetId, pairAssets[3].assetId], analytics);
-  assert.equal(owner.pairings.ruleVersion, '1.0.0');
+  assert.equal(owner.pairings.ruleVersion, '1.1.0');
   assert.equal(owner.pairings.minimumCollectionCount, 2);
   assert.equal(owner.pairings.maximumCollectionPercentage, 2);
   const first = owner.pairings.highlights[0];
@@ -172,6 +172,24 @@ test('unexpected pairings rank deterministically and reconcile complete and owne
   assert.ok(owner.pairings.highlights.every(highlight => highlight.collectionCount >= 2));
   assert.ok(owner.pairings.highlights.every(highlight => highlight.matchingCollectionIndexes.length === highlight.collectionCount));
   assert.ok(owner.pairings.highlights.every(highlight => highlight.matchingOwnedIndexes.length === highlight.ownedCount));
+});
+
+test('Rare alliances show at most ten distinct ranked pairs and retain shorter results', () => {
+  const combinations = Array.from({ length: 12 }, (_, index) => ({
+    Outfit: `Armor ${index}`, Head: `Helm ${index}`,
+  }));
+  const twins = combinations.flatMap((traits, i) => [makeAsset(2 * i + 1, traits), makeAsset(2 * i + 2, traits)]);
+  const fillers = Array.from({ length: 76 }, (_, i) => makeAsset(100 + i, { Outfit: `Unique ${i}` }));
+  const analytics = buildCollectionAnalytics({ ...snapshot, assets: [...twins, ...fillers] });
+  const owned = twins.filter((_, i) => i % 2 === 0).map(asset => asset.assetId);
+  const pairs = ids => buildOwnerAnalytics(ids, analytics).pairings.highlights;
+  const top = pairs(owned);
+  assert.equal(top.length, 10);
+  assert.equal(new Set(top.map(pair => pair.key)).size, 10);
+  assert.deepEqual(pairs([...owned].reverse()), top);
+  assert.equal(pairs(owned.slice(0, 4)).length, 4);
+  assert.equal(pairs(owned.slice(0, 1)).length, 1);
+  assert.deepEqual(pairs([]), []);
 });
 
 test('Fortress highlights, pairings, and the Vault exclude four trait categories', () => {
