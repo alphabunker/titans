@@ -36,10 +36,12 @@ test('market keeps asks, rarity, floors and observed sales distinct', () => {
   const market = summarizeMarket(feed, items, { Face: { Skull: 14 } });
   assert.equal(market.floor, 180);
   assert.equal(market.floorsByClass.get('Mystic'), 270);
-  assert.equal(market.entries[0].deal, null);
+  assert.equal(market.entries[0].traitComparison, null);
+  assert.deepEqual(market.entries.map(entry => entry.grade), ['B+', 'C+']);
   assert.equal(market.entries[0].highlights[0].count, 14);
   assert.equal(filterMarket(market.entries, '', 'highest')[0].id, id(2));
   assert.equal(filterMarket(market.entries, '', 'rarest')[0].id, id(1));
+  assert.equal(filterMarket([...market.entries].reverse(), '', 'grade')[0].id, id(1));
   assert.deepEqual(filterMarket(market.entries, 'Mystic', 'rarest').map(entry => entry.id), [id(2)]);
 });
 
@@ -62,22 +64,30 @@ test('market picks the best supported trait and caps the discount using matching
     Background: { Crimson: 3 }, House: { 'High House': 3 }, Type: { Male: 3 }, 'Trait Count': { 7: 3 },
   };
   const entries = summarizeMarket({ listings, sales }, items, counts).entries;
-  assert.deepEqual(entries[0].deal, {
+  assert.deepEqual(entries[0].traitComparison, {
     trait: { category: 'Head', value: 'Captain', count: 20 },
-    benchmark: 150, grade: 'B', discount: 1 / 3, usesSales: true, comparableCount: 3,
+    benchmark: 150, discount: 1 / 3, usesSales: true, comparableCount: 3,
   });
+  assert.equal(entries[0].grade, 'A−');
   assert.equal(entries[0].highlights[0].value, 'Captain');
   assert.deepEqual(entries[0].highlights.map(trait => trait.category), ['Head', 'Hand', 'Outfit']);
-  assert.equal(entries[1].deal, null);
+  assert.equal(entries[1].traitComparison.discount, -.8);
+  assert.equal(entries[1].grade, 'B');
 
   const lowerSales = [{ id: id(7), price: 89 }, { id: id(8), price: 90 }, { id: id(9), price: 94 }];
-  assert.equal(summarizeMarket({ listings, sales: lowerSales }, items, counts).entries[0].deal, null);
-  assert.equal(summarizeMarket({ listings, sales: [sales[0], sales[0], sales[1]] }, items, counts).entries[0].deal, null);
+  assert.equal(summarizeMarket({ listings, sales: lowerSales }, items, counts).entries[0].traitComparison.trait.value, 'Tunic');
+  const duplicateSales = summarizeMarket({ listings, sales: [sales[0], sales[0], sales[1]] }, items, counts);
+  assert.equal(duplicateSales.entries[0].traitComparison.benchmark, 180);
 });
 
-test('deal grades include their exact discount thresholds', () => {
-  assert.deepEqual([60, 60.01, 75, 75.01, 90, 90.01].map(price => gradeMarketDeal(price, 100)),
-    ['A', 'B', 'B', 'C', 'C', null]);
+test('deal grades respect the mint floor and reward scarce classes and traits', () => {
+  assert.equal(gradeMarketDeal({ price: 249, benchmark: 100 }), 'B');
+  assert.equal(gradeMarketDeal({ price: 250 }), 'B−');
+  assert.equal(gradeMarketDeal({ price: 187.5 }), 'B+');
+  assert.equal(gradeMarketDeal({ price: 249, classCount: 220 }), 'A−');
+  assert.equal(gradeMarketDeal({ price: 249, traits: [{ count: 4 }] }), 'A−');
+  assert.equal(gradeMarketDeal({ price: 249, classCount: 220, traits: [{ count: 4 }] }), 'A+');
+  assert.equal(gradeMarketDeal({ price: 3000, benchmark: 100 }), 'F');
 });
 
 test('market sales used for benchmarks skip transactions with multiple collection trades', async () => {

@@ -108,16 +108,31 @@ function renderHistory(panel, sales, itemId) {
   panel.replaceChildren(node('p', 'Indexed sales in the past 90 days', 'titan-detail-note'), list);
 }
 
+function animateFromMarketCard(dialog, card) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const from = card.getBoundingClientRect();
+  const to = dialog.getBoundingClientRect();
+  const x = from.left + from.width / 2 - to.left - to.width / 2;
+  const y = from.top + from.height / 2 - to.top - to.height / 2;
+  const scale = Math.min(from.width / to.width, from.height / to.height, 1);
+  return dialog.animate([
+    { transform: `translate(${x}px, ${y}px) perspective(1400px) rotateY(-360deg) scale(${scale})`, opacity: .78 },
+    { transform: 'translate(0px, 0px) perspective(1400px) rotateY(0deg) scale(1)', opacity: 1 },
+  ], { duration: 640, easing: 'cubic-bezier(.2, .6, .3, 1)' });
+}
+
 export function mountTitanDetail({ getCollection, makeImage, mediaConfig }) {
   const dialog = document.querySelector('#detail');
   const content = dialog.querySelector('#detail-content');
   const close = dialog.querySelector('#close-detail');
   let rankedCollection;
   let ranks;
+  let opening;
   close.onclick = () => dialog.close();
   dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
 
-  return function showDetail(item) {
+  return function showDetail(item, { fromCard } = {}) {
+    opening?.cancel();
     const { itemsById, traitCounts } = getCollection();
     const identity = node('div', undefined, 'titan-detail-identity');
     const title = node('h2', item.number ? `#${item.number} ${item.name}` : item.name);
@@ -197,6 +212,7 @@ export function mountTitanDetail({ getCollection, makeImage, mediaConfig }) {
     dialog.scrollTop = 0;
     dialog.showModal();
     close.focus({ preventScroll: true });
+    opening = fromCard ? animateFromMarketCard(dialog, fromCard) : null;
 
     fetchMarketFeed().then(feed => {
       const active = feed.listings.find(entry => entry.id === item.id);

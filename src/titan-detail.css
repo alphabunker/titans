@@ -62,8 +62,8 @@
 .titan-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.25rem; margin: 0; }
 .titan-fact { padding: .65rem 0; border-bottom: 1px solid var(--line); }
 .titan-fact dt { color: var(--muted); font-size: .76rem; }
-.titan-fact dd { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem; margin: .18rem 0 0; font-size: .95rem; overflow-wrap: anywhere; }
-.titan-trait-frequency { flex: 0 0 auto; display: grid; justify-items: end; gap: .25rem; }
+.titan-fact dd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem .4rem; margin: .18rem 0 0; font-size: .95rem; overflow-wrap: anywhere; }
+.titan-trait-frequency { display: inline-flex; align-items: baseline; gap: .35rem; margin-inline-start: auto; }
 .titan-trait-frequency small { font-size: .76rem; font-variant-numeric: tabular-nums; }
 .titan-trait-frequency .rarity-pill { padding: .28rem .44rem; }
 

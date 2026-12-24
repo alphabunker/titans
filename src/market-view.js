@@ -14,10 +14,10 @@ function el(tag, className, text) {
 }
 
 function comparison(entry, market) {
-  const deal = entry.deal;
+  const traitComparison = entry.traitComparison;
   const rows = [
     ['Asking price', entry.price],
-    [deal.usesSales ? 'Trait sale median' : 'Next trait ask', deal.benchmark],
+    [traitComparison?.usesSales ? 'Trait sale median' : 'Next trait ask', traitComparison?.benchmark],
     ['Class floor', market.floorsByClass.get(entry.className)],
     ['Collection floor', market.floor],
   ].filter(([, amount]) => Number.isFinite(amount));
@@ -58,7 +58,7 @@ function listingStats(entry) {
       entry.uniqueness ? `#${entry.uniqueness.rank.toLocaleString()} trait rank` : 'Unavailable'),
     statTile(mintLabel, formatAda(Math.abs(mintDifference)), `${formatAda(MARKET_MINT_PRICE)} mint`, `market-mint-${mintPosition}`),
     statTile('$TITAN earned', TITAN_EARNED_BY_CLASS[entry.className] ?? '—', 'Per month'),
-    statTile('Deal grade', entry.deal.grade, null, 'market-grade'),
+    statTile('Deal grade', entry.grade, null, `market-grade market-grade-${entry.grade[0].toLowerCase()}`),
   );
   return stats;
 }
@@ -67,15 +67,21 @@ function pricePanel(entry) {
   const panel = el('div', 'market-card-ask');
   const ask = el('dl');
   ask.append(el('dt', null, 'Listed for'), el('dd', null, formatAda(entry.price)));
-  const { trait, benchmark, discount, usesSales, comparableCount } = entry.deal;
-  const value = el('div', 'market-deal');
-  const percent = el('strong', null, `−${percentFormat.format(discount)}`);
-  const label = usesSales ? `Below ${trait.value} sale median` : `Below next ${trait.value} listing`;
+  panel.append(ask);
+  if (!entry.traitComparison) return panel;
+
+  const { trait, benchmark, discount, usesSales, comparableCount } = entry.traitComparison;
+  const position = discount > 0 ? 'below' : discount < 0 ? 'above' : 'at';
+  const symbol = { below: '−', above: '+', at: '' }[position];
+  const direction = { below: 'Below', above: 'Above', at: 'Matches' }[position];
+  const value = el('div', `market-deal market-deal-${position}`);
+  const percent = el('strong', null, `${symbol}${percentFormat.format(Math.abs(discount))}`);
+  const label = usesSales ? `${direction} ${trait.value} sale median` : `${direction} next ${trait.value} listing`;
   const detail = el('div', 'market-deal-detail');
   detail.append(el('span', null, label), el('small', null,
     `${formatAda(benchmark)} · ${comparableCount} ${usesSales ? 'sales' : 'other listings'}`));
   value.append(percent, detail);
-  panel.append(ask, value);
+  panel.append(value);
   return panel;
 }
 
@@ -84,8 +90,12 @@ function listingCard(entry, market, makeImage, showDetail) {
   const artwork = el('button', 'market-art');
   artwork.type = 'button';
   artwork.setAttribute('aria-label', `View details for ${entry.item.name}`);
+  artwork.setAttribute('aria-haspopup', 'dialog');
   artwork.append(makeImage(entry.item));
-  artwork.onclick = () => showDetail(entry.item);
+  card.onclick = () => {
+    artwork.focus({ preventScroll: true });
+    showDetail(entry.item, { fromCard: card });
+  };
   const content = el('div', 'market-card-content');
   const identity = el('div', 'market-identity');
   identity.append(el('p', 'market-origin', entry.className));
@@ -97,7 +107,7 @@ function listingCard(entry, market, makeImage, showDetail) {
   if (entry.highlights.length) {
     const traits = el('ul', 'market-traits');
     for (const trait of entry.highlights) {
-      const tag = el('li', trait === entry.deal.trait ? 'market-deal-trait' : null);
+      const tag = el('li', trait === entry.traitComparison?.trait ? 'market-deal-trait' : null);
       tag.append(
         el('strong', null, trait.value),
         el('small', null, `${trait.category} · ${trait.count.toLocaleString()} in collection`),
@@ -123,20 +133,20 @@ export function mountMarket({ getCollection, makeImage, showDetail }) {
   let lastLoaded = 0;
   let loading = false;
 
-  function render() {
-    const classEntries = market.entries.filter(entry => !filter.value || entry.className === filter.value);
-    const rows = filterMarket(classEntries.filter(entry => entry.deal), '', sort.value);
-    const displayed = rows.slice(0, visible);
-    const count = rows.length === 1 ? '1 value pick' : `${rows.length.toLocaleString()} value picks`;
-    const message = rows.length ? `${count} from ${classEntries.length.toLocaleString()} active listings · Checked ${dateFormat.format(checkedAt)}`
-      : `No listings meet the value criteria${filter.value ? ' in this class' : ' right now'}.`;
+  function render(start = 0) {
+    const rows = filterMarket(market.entries, filter.value, sort.value);
+    const displayed = rows.slice(start, visible);
+    const count = rows.length === 1 ? '1 active listing' : `${rows.length.toLocaleString()} active listings`;
+    const message = rows.length ? `${count} · Checked ${dateFormat.format(checkedAt)}`
+      : `No active listings${filter.value ? ' in this class' : ' right now'}.`;
     status.textContent = message;
     const fragment = document.createDocumentFragment();
     for (const entry of displayed) {
       fragment.append(listingCard(entry, market, makeImage, showDetail));
     }
-    cards.replaceChildren(fragment);
-    more.hidden = displayed.length >= rows.length;
+    if (start) cards.append(fragment);
+    else cards.replaceChildren(fragment);
+    more.hidden = visible >= rows.length;
   }
 
   async function load() {
@@ -157,7 +167,6 @@ export function mountMarket({ getCollection, makeImage, showDetail }) {
       if (market.floorsByClass.has(selectedClass)) filter.value = selectedClass;
       lastLoaded = +checkedAt;
       controls.hidden = false;
-      $('#market-source').hidden = false;
       render();
     } catch {
       const retry = el('button', 'secondary-action', 'Retry');
@@ -178,7 +187,7 @@ export function mountMarket({ getCollection, makeImage, showDetail }) {
   more.onclick = () => {
     const firstNew = visible;
     visible += pageSize;
-    render();
+    render(firstNew);
     cards.children[firstNew]?.querySelector('button')?.focus();
   };
   const observer = new IntersectionObserver(entries => {

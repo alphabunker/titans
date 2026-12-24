@@ -1,4 +1,5 @@
 import { COLLECTION_SIZE } from './contracts.js';
+import { rarityBandFor } from './analytics.js';
 
 const adaFormat = new Intl.NumberFormat('en', { maximumFractionDigits: 6 });
 export const formatAda = number => `${adaFormat.format(number)} ADA`;
@@ -11,9 +12,12 @@ export const TITAN_EARNED_BY_CLASS = Object.freeze({
   Royal: 40,
   Titan: 80,
 });
-const minimumDiscount = .10;
 const minimumClassSales = 3;
 const minimumTraitListings = 2;
+const dealGrades = ['F', 'D−', 'D', 'D+', 'C−', 'C', 'C+', 'B−', 'B', 'B+', 'A−', 'A', 'A+'];
+const mintMultiples = [10, 5, 3, 2, 1.5, 1.2, 1];
+const classRarityPoints = { legendary: 3, epic: 2, rare: 2, uncommon: 1, common: 0 };
+const traitRarityPoints = { legendary: 2, epic: 1, rare: .5, uncommon: 0, common: 0 };
 const excludedTraitCategories = new Set(['class', 'house', 'background', 'type', 'trait count']);
 let latestFeed;
 let pendingFeed;
@@ -30,11 +34,16 @@ export async function fetchMarketFeed() {
   return pendingFeed;
 }
 
-export function gradeMarketDeal(price, benchmark) {
-  if (price <= benchmark * .60) return 'A';
-  if (price <= benchmark * .75) return 'B';
-  if (price <= benchmark * (1 - minimumDiscount)) return 'C';
-  return null;
+export function gradeMarketDeal({ price, total = COLLECTION_SIZE, classCount, traits = [], benchmark }) {
+  const belowMint = price < MARKET_MINT_PRICE;
+  const pricePoints = belowMint ? (price <= MARKET_MINT_PRICE * .75 ? 9 : 8)
+    : mintMultiples.filter(multiple => price <= MARKET_MINT_PRICE * multiple).length;
+  const band = count => count && total ? rarityBandFor(100 * count / total) : 'common';
+  const classPoints = classRarityPoints[band(classCount)];
+  const traitPoints = Math.min(2, Math.floor(traits.reduce((sum, trait) => sum + traitRarityPoints[band(trait.count)], 0)));
+  const marketPoints = !Number.isFinite(benchmark) ? 0 : price <= benchmark * .75 ? 1 : price >= benchmark * 1.25 ? -1 : 0;
+  const score = Math.max(belowMint ? 8 : 0, Math.min(dealGrades.length - 1, pricePoints + classPoints + traitPoints + marketPoints));
+  return dealGrades[score];
 }
 
 function median(numbers) {
@@ -51,16 +60,8 @@ function countedTraits(item, traitCounts) {
   });
 }
 
-function bestTraitDeal(entry, traits, classListings, classTrades) {
-  const listings = classListings.filter(peer => peer.id !== entry.id);
-  const sales = classTrades.filter(peer => peer.id !== entry.id);
-  if (listings.length < 3 || sales.length < minimumClassSales) return null;
-
-  const classMedian = median(sales.map(peer => peer.price));
-  const classAsks = listings.map(peer => peer.price).sort((a, b) => a - b);
-  const lowerQuartile = classAsks[Math.floor((classAsks.length - 1) / 4)];
-  if (entry.price > Math.min(classMedian, lowerQuartile)) return null;
-
+function bestTraitComparison(price, traits, listings, sales) {
+  if (listings.length < minimumTraitListings) return null;
   const candidates = [];
   for (const trait of traits) {
     const hasTrait = peer => peer.item.traits[trait.category] === trait.value;
@@ -70,11 +71,9 @@ function bestTraitDeal(entry, traits, classListings, classTrades) {
     const matchingSales = sales.filter(hasTrait);
     const saleMedian = matchingSales.length >= minimumClassSales ? median(matchingSales.map(peer => peer.price)) : Infinity;
     const benchmark = Math.min(nextAsk, saleMedian);
-    const grade = gradeMarketDeal(entry.price, benchmark);
-    if (!grade) continue;
     const usesSales = saleMedian < nextAsk;
     candidates.push({
-      trait, benchmark, grade, discount: (benchmark - entry.price) / benchmark, usesSales,
+      trait, benchmark, discount: (benchmark - price) / benchmark, usesSales,
       comparableCount: usesSales ? matchingSales.length : matchingListings.length,
     });
   }
@@ -136,11 +135,17 @@ export function summarizeMarket(feed, itemsById, traitCounts) {
   }
   for (const entry of entries) {
     const traits = countedTraits(entry.item, traitCounts);
-    const sales = [...(salesByClass.get(entry.className)?.values() ?? [])];
-    entry.deal = bestTraitDeal(entry, traits, listingsByClass.get(entry.className) ?? [], sales);
+    const listings = listingsByClass.get(entry.className)?.filter(peer => peer.id !== entry.id) ?? [];
+    const sales = [...(salesByClass.get(entry.className)?.values() ?? [])].filter(peer => peer.id !== entry.id);
+    entry.traitComparison = bestTraitComparison(entry.price, traits, listings, sales);
+    const classMedian = sales.length >= minimumClassSales ? median(sales.map(peer => peer.price)) : Infinity;
+    entry.grade = gradeMarketDeal({
+      price: entry.price, total: itemsById.size, classCount: traitCounts.Class?.[entry.className], traits,
+      benchmark: Math.min(classMedian, entry.traitComparison?.benchmark ?? Infinity),
+    });
     const highlights = traits.sort((a, b) => a.count - b.count || a.category.localeCompare(b.category));
-    entry.highlights = entry.deal
-      ? [entry.deal.trait, ...highlights.filter(trait => trait !== entry.deal.trait)].slice(0, 4)
+    entry.highlights = entry.traitComparison
+      ? [entry.traitComparison.trait, ...highlights.filter(trait => trait !== entry.traitComparison.trait)].slice(0, 4)
       : highlights.slice(0, 4);
   }
   return { entries, floor: Number.isFinite(floor) ? floor : null, floorsByClass };
@@ -148,7 +153,8 @@ export function summarizeMarket(feed, itemsById, traitCounts) {
 
 export function filterMarket(entries, className, order) {
   const comparable = {
-    best: (a, b) => (b.deal?.discount ?? 0) - (a.deal?.discount ?? 0),
+    best: (a, b) => (b.traitComparison?.discount ?? -Infinity) - (a.traitComparison?.discount ?? -Infinity),
+    grade: (a, b) => dealGrades.indexOf(b.grade) - dealGrades.indexOf(a.grade) || a.price - b.price,
     highest: (a, b) => b.price - a.price,
     lowest: (a, b) => a.price - b.price,
     newest: (a, b) => (Date.parse(b.listedAt) || 0) - (Date.parse(a.listedAt) || 0),
