@@ -16,28 +16,28 @@ h1 em,.eyebrow,.text-button,.empty-number{color:var(--accent)}
   isolation: isolate;
   display: grid;
   align-items: center;
-  min-height: clamp(300px, 33vw, 475px);
+  min-height: clamp(150px, 16.5vw, 237.5px);
   margin: -42px -5vw 0;
 }
 .olympus-art {
-  --blade-mask: radial-gradient(ellipse 37% 38% at 37% top, #000 42%, transparent);
+  --blade-mask: radial-gradient(ellipse 35% 52% at 37% top, #000 42%, transparent);
   position: absolute;
   z-index: -1;
   right: 0;
-  width: 77%;
+  width: 60%;
   height: 100%;
   object-fit: cover;
   object-position: 69% top;
   mask-image: var(--blade-mask), linear-gradient(to right, transparent, #0003 12%, #000 43%);
 }
 .olympus-title {
-  width: 43%;
-  padding: 2rem 0;
+  width: 47%;
+  padding: .75rem 0;
   text-align: center;
 }
 .olympus-title h1 {
   margin: 0;
-  font: 600 clamp(4rem, 8.3vw, 7.5rem)/1 Cinzel, Georgia, serif;
+  font: 600 clamp(3rem, 5.3vw, 4.75rem)/1 Cinzel, Georgia, serif;
   text-transform: uppercase;
   letter-spacing: .045em;
   text-indent: .045em;
@@ -68,27 +68,22 @@ h1 em,.eyebrow,.text-button,.empty-number{color:var(--accent)}
 }
 .olympus-title h1 span::after { transform: scaleX(-1); }
 .olympus-title p {
-  margin: 1rem 0 0;
-  font: clamp(1rem, 1.45vw, 1.35rem)/1.5 Georgia, serif;
+  margin: .5rem 0 0;
+  font: clamp(.95rem, 1.3vw, 1.15rem)/1.35 Georgia, serif;
   color: #e5dbe8;
 }
+.olympus-title p span { display: block; text-wrap: balance; }
 @media (min-width: 1441px) {
   .olympus-art {
     mask-image: var(--blade-mask), linear-gradient(to right, transparent, #0003 12%, #000 43%, #000 93%, transparent);
   }
 }
 @media (max-width: 760px) {
-  .collection-hero { margin-top: -42px; min-height: 0; }
-  .olympus-art {
-    position: static;
-    grid-row: 1;
-    width: 100%;
-    height: auto;
-    mask-image: linear-gradient(to bottom, #000 62%, transparent);
-  }
-  .olympus-title { width: 100%; margin-top: -5vw; padding: 0 0 1.75rem; }
-  .olympus-title h1 { font-size: min(16vw, 5.5rem); }
-  .olympus-title p { margin-top: .65rem; }
+  .collection-hero { min-height: max(150px, 26vw); }
+  .olympus-art { width: 58%; object-position: 56% top; }
+  .olympus-title h1 { font-size: 9vw; }
+  .olympus-title h1 span { font-size: max(.26em, .65rem); white-space: nowrap; }
+  .olympus-title p { font-size: clamp(.8rem, 2.2vw, 1rem); }
 }
 @media (max-width: 560px) {
   .collection-hero { margin-top: -28px; }
