@@ -1,4 +1,8 @@
-export const TITAN_STORIES = {
+import { COLLECTION_SIZE } from './contracts.js';
+
+export const STORIES_PER_VOLUME = 250;
+
+const openingStories = {
   1: {
     title: 'The Last Bell at Bourbon Gate',
     paragraphs: [
@@ -14,3 +18,17 @@ export const TITAN_STORIES = {
     ],
   },
 };
+
+export function hasTitanStory(number) {
+  return Number.isInteger(number) && number >= 1 && number <= COLLECTION_SIZE;
+}
+
+export async function loadTitanStory(number) {
+  if (!hasTitanStory(number)) return null;
+  if (openingStories[number]) return openingStories[number];
+  const index = number - 1;
+  const volume = Math.floor(index / STORIES_PER_VOLUME) + 1;
+  const { default: entries } = await import(`./stories/volume-${volume}.js`);
+  const [title, ...paragraphs] = entries[index % STORIES_PER_VOLUME];
+  return { title, paragraphs };
+}

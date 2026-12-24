@@ -1,3 +1,10 @@
+@font-face {
+  font-family: Cinzel;
+  src: url('./assets/fonts/cinzel-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
 #detail {
   width: min(1080px, calc(100% - 2rem));
   max-width: none;
@@ -33,10 +40,21 @@
 .titan-detail-crest { width: clamp(2.8rem, 7vw, 5rem); aspect-ratio: 1; object-fit: contain; }
 .titan-detail-class { margin: 0 0 .35rem; color: var(--accent); font-size: .85rem; }
 #detail-title { margin: 0; font: normal clamp(1.6rem, 3.5vw, 2.65rem)/1.08 Georgia, serif; overflow-wrap: anywhere; }
-.titan-detail-visual { grid-area: art; min-width: 0; }
+.titan-detail-visual { grid-area: art; min-width: 0; container-type: inline-size; }
 #detail .titan-media { margin: 0; max-height: none; border: 1px solid var(--selected); border-radius: .55rem; }
 #detail .titan-media img { object-fit: contain; }
-.titan-detail-house-name { margin: .6rem 0 0; color: var(--accent); font: 1.05rem/1.25 Georgia, serif; }
+.titan-detail-house-name {
+  inline-size: 100%;
+  margin: .5rem 0 0;
+  padding: .62rem .4rem .55rem;
+  border-block: 1px solid #866693;
+  background: linear-gradient(90deg, #1e1825, #34233f 50%, #1e1825);
+  color: #f0d8fa;
+  font: 600 1.15rem/1.15 Cinzel, Georgia, serif;
+  font-size: clamp(.85rem, calc(140cqi / var(--house-name-length)), 2.5rem);
+  letter-spacing: .055em;
+  text-align: center;
+}
 .titan-detail-art-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem .9rem; margin-top: .65rem; }
 .titan-detail-art-meta:empty { display: none; }
 .titan-detail-art-meta [role=status]:not(:empty) { flex-basis: 100%; }

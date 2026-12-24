@@ -6,7 +6,7 @@ import { buildHealthReport } from '../functions/api/health.js';
 import { handleMarketRequest } from '../functions/api/market.js';
 import { toPublicCollectionSnapshot } from '../src/public-snapshot.js';
 const root = resolve(import.meta.dirname, '..');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const port = Number(process.env.PORT || 5173);
 const localR2 = resolve(process.env.TITANS_LOCAL_R2_DIR || join(root, '.data/publication-story8/r2'));
 

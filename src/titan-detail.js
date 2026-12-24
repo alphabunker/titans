@@ -5,7 +5,7 @@ import { collection } from './data.js';
 import { getTitanHouse } from './house-roster.js';
 import { fetchMarketFeed, formatAda, getCollectionTraitRanks } from './market.js';
 import { fetchValidatedImage, resolveIpfsImageUrl, titanImageKey } from './media.js';
-import { TITAN_STORIES } from './titan-stories.js';
+import { hasTitanStory, loadTitanStory } from './titan-stories.js';
 
 const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 2 });
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -56,7 +56,11 @@ function portrait(item, makeImage, mediaConfig, { house, wayup }) {
   const visual = node('div', undefined, 'titan-detail-visual');
   const media = node('div', undefined, 'titan-detail-art-meta');
   visual.append(makeImage(item));
-  if (house) visual.append(node('p', house.name, 'titan-detail-house-name'));
+  if (house) {
+    const nameplate = node('p', house.name, 'titan-detail-house-name');
+    nameplate.style.setProperty('--house-name-length', String(house.name.length));
+    visual.append(nameplate);
+  }
   visual.append(media);
   if (wayup) media.append(wayup);
   let identity;
@@ -122,11 +126,22 @@ function disclosure(label, body) {
 
 function renderAdditionalDetails(info, item, collectionCard, itemsById, traitCounts) {
   if (collectionCard) {
-    const story = TITAN_STORIES[item.number];
-    if (story) {
+    if (hasTitanStory(item.number)) {
       const body = node('div', undefined, 'titan-detail-story');
-      body.append(node('h3', story.title), ...story.paragraphs.map(text => node('p', text)));
-      info.append(disclosure('Story', body));
+      const details = disclosure('Story', body);
+      details.ontoggle = async () => {
+        if (!details.open || body.childNodes.length) return;
+        const status = node('p', 'Opening the story…', 'titan-detail-note');
+        status.setAttribute('role', 'status');
+        body.append(status);
+        try {
+          const story = await loadTitanStory(item.number);
+          body.replaceChildren(node('h3', story.title), ...story.paragraphs.map(text => node('p', text)));
+        } catch {
+          status.textContent = 'The story could not load.';
+        }
+      };
+      info.append(details);
     }
     return null;
   }
