@@ -1333,7 +1333,6 @@ const openMarket = mountMarket({
     return { itemsById, traitCounts };
   },
   makeImage: art,
-  showDetail,
 });
 window.addEventListener('hashchange', activateView);
 activateView();

@@ -57,12 +57,6 @@
 }
 .titan-detail-action:hover { background: color-mix(in srgb, var(--accent) 12%, var(--bg)); }
 
-.titan-detail-tabs { display: inline-flex; gap: .3rem; }
-.titan-detail-tabs .titan-detail-action { padding-inline: .6rem; }
-.titan-detail-tabs [aria-selected=true] { background: var(--selected); color: #fff; }
-.titan-detail-panel > .titan-detail-note { margin: .75rem 0; }
-.titan-detail-market-card { display: grid; gap: .65rem; }
-.titan-detail-market-card:empty { display: none; }
 .titan-detail-disclosure { margin-top: .85rem; border-top: 1px solid var(--line); }
 .titan-detail-disclosure summary { padding: .6rem 0; color: var(--accent); font-size: .85rem; cursor: pointer; }
 .titan-detail-disclosure .titan-detail-note { margin-top: .5rem; }

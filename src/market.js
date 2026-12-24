@@ -22,7 +22,6 @@ const excludedTraitCategories = new Set(['class', 'house', 'background', 'type',
 let latestFeed;
 let pendingFeed;
 let cachedRanks;
-let cachedSummary;
 
 export async function fetchMarketFeed() {
   if (latestFeed && Date.now() - Date.parse(latestFeed.checkedAt) < 300_000) return latestFeed;
@@ -113,13 +112,6 @@ export function getCollectionTraitRanks(itemsById, traitCounts) {
     cachedRanks = { itemsById, traitCounts, ranks: rankTraitUniqueness(itemsById, traitCounts) };
   }
   return cachedRanks.ranks;
-}
-
-export function getMarketSummary(feed, itemsById, traitCounts) {
-  if (cachedSummary?.feed !== feed || cachedSummary.itemsById !== itemsById || cachedSummary.traitCounts !== traitCounts) {
-    cachedSummary = { feed, itemsById, traitCounts, market: summarizeMarket(feed, itemsById, traitCounts) };
-  }
-  return cachedSummary.market;
 }
 
 export function summarizeMarket(feed, itemsById, traitCounts) {

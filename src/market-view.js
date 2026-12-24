@@ -1,6 +1,7 @@
 import { rarityBandFor } from './analytics.js';
+import { animateCardOpen } from './card-dialog.js';
 import { COLLECTION_SIZE } from './contracts.js';
-import { fetchMarketFeed, filterMarket, formatAda, getMarketSummary, MARKET_MINT_PRICE, TITAN_EARNED_BY_CLASS } from './market.js';
+import { fetchMarketFeed, filterMarket, formatAda, MARKET_MINT_PRICE, summarizeMarket, TITAN_EARNED_BY_CLASS } from './market.js';
 
 const pageSize = 10;
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -86,7 +87,7 @@ function pricePanel(entry) {
   return panel;
 }
 
-export function createMarketCardFields(entry, market) {
+function traitHighlights(entry, market) {
   const highlights = el('ul', 'market-traits');
   highlights.hidden = !entry.highlights.length;
   for (const trait of entry.highlights) {
@@ -99,32 +100,32 @@ export function createMarketCardFields(entry, market) {
       el('small', null, `${trait.category} · ${trait.count.toLocaleString()} in collection`));
     highlights.append(tag);
   }
-  return { price: pricePanel(entry), benchmarks: comparison(entry, market), stats: listingStats(entry), highlights };
+  return highlights;
 }
 
-function listingCard(entry, market, makeImage, showDetail) {
+function listingCard(entry, market, makeImage, onOpen) {
   const card = el('article', 'market-card');
-  const artwork = el('button', 'market-art');
-  artwork.type = 'button';
-  artwork.setAttribute('aria-label', `View details for ${entry.item.name}`);
-  artwork.setAttribute('aria-haspopup', 'dialog');
-  artwork.append(makeImage(entry.item));
-  card.onclick = () => {
-    artwork.focus({ preventScroll: true });
-    showDetail(entry.item, { fromCard: card, listing: { entry, market } });
-  };
+  const artwork = el(onOpen ? 'button' : 'div', 'market-art');
+  artwork.append(makeImage(entry.item, !onOpen));
+  if (onOpen) {
+    artwork.type = 'button';
+    artwork.setAttribute('aria-label', `View details for ${entry.item.name}`);
+    artwork.setAttribute('aria-haspopup', 'dialog');
+    card.onclick = () => onOpen(card, artwork);
+  }
   const content = el('div', 'market-card-content');
   const identity = el('div', 'market-identity');
   identity.append(el('p', 'market-origin', entry.className));
   const label = entry.item.number ? `#${entry.item.number} ${entry.item.name}` : entry.item.name;
-  identity.append(el('h3', null, label));
-  const { price, benchmarks, stats, highlights } = createMarketCardFields(entry, market);
-  content.append(identity, price, benchmarks);
-  card.append(artwork, content, stats, highlights);
+  const title = el(onOpen ? 'h3' : 'h2', null, label);
+  if (!onOpen) title.id = 'market-card-title';
+  identity.append(title);
+  content.append(identity, pricePanel(entry), comparison(entry, market));
+  card.append(artwork, content, listingStats(entry), traitHighlights(entry, market));
   return card;
 }
 
-export function mountMarket({ getCollection, makeImage, showDetail }) {
+export function mountMarket({ getCollection, makeImage }) {
   const section = $('#marketplace-page');
   const controls = section.querySelector('.market-controls');
   const sort = $('#market-order');
@@ -132,12 +133,35 @@ export function mountMarket({ getCollection, makeImage, showDetail }) {
   const status = $('#market-status');
   const cards = $('#market-cards');
   const more = $('#market-more');
+  const dialog = $('#market-card-dialog');
+  const expandedCard = $('#market-card-dialog-content');
+  const close = $('#close-market-card');
   let market;
   let checkedAt;
   let visible = pageSize;
   let lastLoaded = 0;
   let loading = false;
   let requestedAsset;
+  let opening;
+
+  close.onclick = () => dialog.close();
+  dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    opening?.cancel();
+    expandedCard.replaceChildren();
+  });
+
+  function showListing(entry, market, card, trigger) {
+    const from = card.getBoundingClientRect();
+    trigger.focus({ preventScroll: true });
+    opening?.cancel();
+    expandedCard.replaceChildren(listingCard(entry, market, makeImage));
+    dialog.showModal();
+    expandedCard.scrollTop = 0;
+    close.focus({ preventScroll: true });
+    opening = animateCardOpen(dialog, from);
+  }
 
   function render({ start = 0, targetId } = {}) {
     const target = targetId ? market.entries.find(entry => entry.id === targetId) : null;
@@ -152,7 +176,7 @@ export function mountMarket({ getCollection, makeImage, showDetail }) {
     status.textContent = targetId && !target ? `This Titan is no longer in the listings feed. ${message}` : message;
     const fragment = document.createDocumentFragment();
     for (const entry of displayed) {
-      fragment.append(listingCard(entry, market, makeImage, showDetail));
+      fragment.append(listingCard(entry, market, makeImage, (card, trigger) => showListing(entry, market, card, trigger)));
     }
     if (start) cards.append(fragment);
     else cards.replaceChildren(fragment);
@@ -175,7 +199,7 @@ export function mountMarket({ getCollection, makeImage, showDetail }) {
       const [data, { itemsById, traitCounts }] = await Promise.all([fetchMarketFeed(), getCollection()]);
       checkedAt = new Date(data.checkedAt);
       if (!itemsById.size || !Number.isFinite(+checkedAt)) throw new Error('Collection data unavailable');
-      market = getMarketSummary(data, itemsById, traitCounts);
+      market = summarizeMarket(data, itemsById, traitCounts);
       const selectedClass = filter.value;
       filter.replaceChildren(new Option('All classes', ''));
       for (const className of [...market.floorsByClass.keys()].sort()) filter.add(new Option(className, className));
