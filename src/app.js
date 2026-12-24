@@ -2,8 +2,9 @@ import { buildOwnerAnalytics } from './analytics.js';
 import { publicAnalyticsProvider, publicCollectionProvider, snapshotItems } from './data.js';
 import { collectionSummary, explore, traitOptionCounts } from './explorer.js';
 import { connectCip30Wallet, listCip30Wallets, lookupPortfolio } from './fortress-entry.js';
-import { createTitanImage, readMediaConfig, resolveIpfsImageUrl } from './media.js';
+import { createTitanImage, readMediaConfig } from './media.js';
 import { mountMarket } from './market-view.js';
+import { mountTitanDetail } from './titan-detail.js';
 
 const $ = selector => document.querySelector(selector);
 const PAGE_SIZE = 48;
@@ -43,37 +44,12 @@ function art(item, detail = false) {
   return createTitanImage(item, { ...mediaConfig, detail });
 }
 
-function mediaProvenance(item) {
-  try {
-    const identity = resolveIpfsImageUrl(item, mediaConfig);
-    const root = el('p', undefined, 'media-provenance');
-    root.append(el('span', 'ON-CHAIN IMAGE'));
-    const link = el('a', `CID ${identity.cid} ↗`);
-    link.href = identity.url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    root.append(link, el('code', identity.imageUri));
-    return root;
-  } catch {
-    return null;
-  }
-}
-
-function showDetail(item) {
-  const content = $('#detail-content');
-  const title = el('h2', item.name);
-  title.id = 'detail-title';
-  const traits = el('dl', undefined, 'detail-traits');
-  for (const [key, value] of Object.entries(item.traits)) traits.append(el('dt', key), el('dd', value));
-  const provenance = el('p', `${item.metadataStandard} metadata · ${item.source.provider} · retrieved ${formatDate(item.source.retrievedAt)}`, 'detail-provenance');
-  const identity = el('p', item.number ? `Titan #${item.number}` : 'Titan number unavailable', 'muted');
-  const children = [art(item, true), el('div', 'VERIFIED COLLECTION NFT', 'eyebrow'), title, provenance, identity, traits];
-  const media = mediaProvenance(item);
-  if (media) children.push(media);
-  content.replaceChildren(...children);
-  $('#detail').showModal();
-  $('#close-detail').focus();
-}
+const showDetail = mountTitanDetail({
+  getCollection: () => ({ itemsById, traitCounts }),
+  makeImage: item => art(item, true),
+  makeSaveButton: item => saveButton(item, { showLabel: true }),
+  mediaConfig,
+});
 
 function itemAtAnalyticsIndex(index) {
   const assetId = analytics?.indexes.assetIds[index];
@@ -498,15 +474,21 @@ function saveFavorites() {
   try { localStorage.setItem('titans-saved-v1', JSON.stringify(state.favorites)); } catch { /* Continue in memory. */ }
 }
 
-function saveButton(item) {
-  const saved = state.favorites.includes(item.id);
-  const button = el('button', saved ? '★' : '☆', 'save');
+function saveButton(item, { showLabel = false } = {}) {
+  const button = el('button', undefined, showLabel ? 'titan-detail-action' : 'save');
   button.type = 'button';
-  button.setAttribute('aria-label', `${saved ? 'Unsave' : 'Save'} ${item.name}`);
-  button.setAttribute('aria-pressed', String(saved));
+  const update = () => {
+    const saved = state.favorites.includes(item.id);
+    button.textContent = showLabel ? (saved ? 'Saved' : 'Save Titan') : (saved ? '★' : '☆');
+    button.setAttribute('aria-label', `${saved ? 'Unsave' : 'Save'} ${item.name}`);
+    button.setAttribute('aria-pressed', String(saved));
+  };
+  update();
   button.onclick = () => {
+    const saved = state.favorites.includes(item.id);
     state.favorites = saved ? state.favorites.filter(id => id !== item.id) : [...state.favorites, item.id];
     saveFavorites();
+    update();
     render();
   };
   return button;
@@ -1215,8 +1197,6 @@ for (const view of ['grid', 'table']) {
     render();
   };
 }
-$('#close-detail').onclick = () => $('#detail').close();
-$('#detail').onclick = event => { if (event.target === $('#detail')) $('#detail').close(); };
 $('#close-character-detail').onclick = () => $('#character-detail').close();
 $('#character-detail').onclick = event => { if (event.target === $('#character-detail')) $('#character-detail').close(); };
 $('#close-pairing-detail').onclick = () => $('#pairing-detail').close();

@@ -15,6 +15,20 @@ const minimumDiscount = .10;
 const minimumClassSales = 3;
 const minimumTraitListings = 2;
 const excludedTraitCategories = new Set(['class', 'house', 'background', 'type', 'trait count']);
+let latestFeed;
+let pendingFeed;
+
+export async function fetchMarketFeed() {
+  if (latestFeed && Date.now() - Date.parse(latestFeed.checkedAt) < 300_000) return latestFeed;
+  pendingFeed ??= fetch('/api/market', { signal: AbortSignal.timeout(40_000) })
+    .then(async response => {
+      if (!response.ok) throw new Error('Market feed unavailable');
+      latestFeed = await response.json();
+      return latestFeed;
+    })
+    .finally(() => { pendingFeed = null; });
+  return pendingFeed;
+}
 
 export function gradeMarketDeal(price, benchmark) {
   if (price <= benchmark * .60) return 'A';

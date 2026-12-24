@@ -86,7 +86,7 @@ test('market sales used for benchmarks skip transactions with multiple collectio
   const fetchImpl = async url => Response.json({ items: url.pathname.endsWith('/trades')
     ? [trade(1, 'one'), trade(2, 'bundle'), trade(3, 'bundle'), trade(4, undefined)] : [] });
   const response = await handleMarketRequest({ request: new Request('https://example.com/api/market'), fetchImpl });
-  assert.deepEqual((await response.json()).sales, [{ id: id(1), price: 70 }]);
+  assert.deepEqual((await response.json()).sales, [{ id: id(1), price: 70, time }]);
 });
 
 test('market uniqueness compares all scored Titans and gives equal scores the same rank', () => {

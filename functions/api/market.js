@@ -67,12 +67,12 @@ async function loadSales(fetchImpl, fetchedAt) {
     const time = typeof row?.time === 'string' ? Date.parse(row.time) : NaN;
     if (!validAsset(id) || !validPrice(row.price) || !Number.isFinite(time) || time < cutoff || time > fetchedAt) return [];
     if (transactionCounts.get(row.txHash) !== 1) return [];
-    return [{ id, price: row.price }];
+    return [{ id, price: row.price, time: row.time }];
   });
 }
 
 export async function handleMarketRequest({ request, cache = null, fetchImpl = fetch, waitUntil }) {
-  const key = new Request(new URL('/api/market', request.url));
+  const key = new Request(new URL('/api/market?v=2', request.url));
   try {
     const cached = await cache?.match(key).catch(() => null);
     if (cached) return cached;

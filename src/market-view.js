@@ -1,5 +1,5 @@
 import { COLLECTION_SIZE } from './contracts.js';
-import { filterMarket, formatAda, MARKET_MINT_PRICE, summarizeMarket, TITAN_EARNED_BY_CLASS } from './market.js';
+import { fetchMarketFeed, filterMarket, formatAda, MARKET_MINT_PRICE, summarizeMarket, TITAN_EARNED_BY_CLASS } from './market.js';
 
 const pageSize = 10;
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -147,12 +147,7 @@ export function mountMarket({ getCollection, makeImage, showDetail }) {
     cards.replaceChildren();
     status.textContent = 'Checking active listings…';
     try {
-      const [response, { itemsById, traitCounts }] = await Promise.all([
-        fetch('/api/market', { signal: AbortSignal.timeout(40_000) }),
-        getCollection(),
-      ]);
-      if (!response.ok) throw new Error('Market feed unavailable');
-      const data = await response.json();
+      const [data, { itemsById, traitCounts }] = await Promise.all([fetchMarketFeed(), getCollection()]);
       checkedAt = new Date(data.checkedAt);
       if (!itemsById.size || !Number.isFinite(+checkedAt)) throw new Error('Collection data unavailable');
       market = summarizeMarket(data, itemsById, traitCounts);
