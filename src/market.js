@@ -148,7 +148,7 @@ export function summarizeMarket(feed, itemsById, traitCounts) {
       ? [entry.traitComparison.trait, ...highlights.filter(trait => trait !== entry.traitComparison.trait)].slice(0, 4)
       : highlights.slice(0, 4);
   }
-  return { entries, floor: Number.isFinite(floor) ? floor : null, floorsByClass };
+  return { entries, floor: Number.isFinite(floor) ? floor : null, floorsByClass, collectionSize: itemsById.size };
 }
 
 export function filterMarket(entries, className, order) {

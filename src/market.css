@@ -156,19 +156,17 @@
   font-size: .78rem;
   line-height: 1.15;
 }
-.market-traits li::before {
+.market-trait-dot {
   position: absolute;
   top: .63rem;
   left: .52rem;
   width: .32rem;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--accent);
-  content: '';
+  background: currentColor;
 }
 .market-traits small { display: block; margin-top: .16rem; color: var(--muted); font-size: .68rem; }
 .market-traits .market-deal-trait { border-color: #85c9a45c; }
-.market-traits .market-deal-trait::before { background: #a6e6bf; }
 #market-more { margin-top: 1rem; }
 @media (max-width: 1020px) { .market-cards { grid-template-columns: 1fr; } }
 @media (max-width: 460px) {

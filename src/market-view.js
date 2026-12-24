@@ -1,3 +1,4 @@
+import { rarityBandFor } from './analytics.js';
 import { COLLECTION_SIZE } from './contracts.js';
 import { fetchMarketFeed, filterMarket, formatAda, MARKET_MINT_PRICE, summarizeMarket, TITAN_EARNED_BY_CLASS } from './market.js';
 
@@ -108,7 +109,12 @@ function listingCard(entry, market, makeImage, showDetail) {
     const traits = el('ul', 'market-traits');
     for (const trait of entry.highlights) {
       const tag = el('li', trait === entry.traitComparison?.trait ? 'market-deal-trait' : null);
+      const band = rarityBandFor((trait.count / market.collectionSize) * 100);
+      const dot = el('span', `market-trait-dot is-${band}`);
+      dot.setAttribute('role', 'img');
+      dot.setAttribute('aria-label', `${band} trait`);
       tag.append(
+        dot,
         el('strong', null, trait.value),
         el('small', null, `${trait.category} · ${trait.count.toLocaleString()} in collection`),
       );
