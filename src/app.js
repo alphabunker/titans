@@ -20,6 +20,7 @@ let pairingReturnFocus = null;
 let pairingDetailTransition = false;
 let pyramidReturnFocus = null;
 let pyramidDetailTransition = false;
+let pyramidRevealObserver = null;
 let rareDetailReturnFocus = null;
 let rareDetailTransition = false;
 let miniCollectionReturnFocus = null;
@@ -177,7 +178,7 @@ function pyramidResultCard(item, owned) {
 function showPyramidDetail(tier, trigger, nextTarget) {
   pyramidReturnFocus = trigger;
   const content = $('#pyramid-detail-content');
-  const title = el('h2', tier.isTitan ? 'Titans outside the ranks' : `${tier.classValue} rank`);
+  const title = el('h2', tier.isTitan ? 'Titan class' : `${tier.classValue} rank`);
   title.id = 'pyramid-detail-title';
   const intro = el('p', tier.isTitan
     ? `${tier.owned.toLocaleString()} owned. The Titan class is tracked separately and never changes pyramid completion.`
@@ -771,7 +772,7 @@ function renderPortfolio(session, portfolio) {
   $('#clear-portfolio').textContent = 'Disconnect';
   renderCollectionCharacter(owner);
   renderUnexpectedPairings(owner, portfolio);
-  renderTitansPyramid(owner, portfolio);
+  renderTitansPyramid(owner);
   renderRareDetails(owner);
   renderMiniCollections(owner);
   $('#fortress-entry').hidden = true;
@@ -797,10 +798,10 @@ function renderMiniCollections(owner) {
   for (const collection of collections) {
     const card = el('article', undefined, 'mini-collection-card');
     const composition = el('div', undefined, 'mini-collection-composition');
-    for (const index of collection.representativeIndexes) {
+    for (const [position, index] of collection.representativeIndexes.entries()) {
       const item = itemAtAnalyticsIndex(index);
       if (!item) continue;
-      const frame = el('div', undefined, 'mini-collection-frame');
+      const frame = el('div', undefined, `mini-collection-frame frame-${position + 1}`);
       frame.append(art(item));
       composition.append(frame);
     }
@@ -810,13 +811,11 @@ function renderMiniCollections(owner) {
     rule.append(el('strong', 'THE SELECTION'), el('span', collection.ruleText));
     const count = el('p', undefined, 'mini-collection-count');
     count.append(el('strong', collection.owned.toLocaleString()), document.createTextNode(` of ${collection.total.toLocaleString()} Titans`));
-    const share = el('p', `${collection.ownerPercentage.toFixed(2)}% owned`, 'mini-collection-share');
-    const ownership = el('div', undefined, 'mini-collection-ownership');
-    ownership.append(count, share);
+    const share = el('p', `${collection.ownerPercentage.toFixed(2)}% of this mini-collection is yours`, 'mini-collection-share');
     const open = el('button', 'Explore this collection', 'mini-collection-open');
     open.type = 'button';
     open.onclick = () => showMiniCollection(collection, open);
-    body.append(rule, ownership, open);
+    body.append(rule, count, share, open);
     card.append(composition, body);
     grid.append(card);
   }
@@ -835,13 +834,13 @@ function renderRareDetails(owner) {
     return;
   }
 
-  const batchSize = 36;
+  const pageSize = 15;
   const bands = Object.values(owner.rareDetails.bands);
   const categories = [...new Set(bands.flatMap(band => band.details.map(detail => detail.category)))].sort();
   let showAll = false;
   let activeBand = null;
   let ownershipView = 'missing';
-  let visibleCount = batchSize;
+  let page = 0;
 
   const controls = el('div', undefined, 'rare-details-controls');
   const legend = el('div', undefined, 'rarity-legend');
@@ -901,18 +900,27 @@ function renderRareDetails(owner) {
   const list = el('ul', undefined, 'rare-detail-list');
   list.setAttribute('aria-label', 'Vault traits');
   ledger.append(headings, list);
-  const more = el('button', undefined, 'rare-details-more');
-  more.type = 'button';
-  more.onclick = () => {
-    const firstNew = visibleCount;
-    visibleCount += batchSize;
+  const pagination = el('nav', undefined, 'rare-details-pagination');
+  pagination.setAttribute('aria-label', 'Vault pagination');
+  const previous = el('button', 'Previous', 'secondary-action');
+  const next = el('button', 'Next', 'secondary-action');
+  previous.type = 'button';
+  next.type = 'button';
+  const pageLabel = el('span');
+  previous.onclick = () => changePage(previous, -1);
+  next.onclick = () => changePage(next, 1);
+  pagination.append(previous, pageLabel, next);
+  root.append(controls, summary, ledger, pagination);
+
+  function changePage(button, direction) {
+    if (button.getAttribute('aria-disabled') === 'true') return;
+    page += direction;
     renderDetails();
-    list.children[firstNew]?.querySelector('button')?.focus();
-  };
-  root.append(controls, summary, ledger, more);
+    list.querySelector('button')?.focus();
+  }
 
   function resetResults() {
-    visibleCount = batchSize;
+    page = 0;
     renderDetails();
   }
 
@@ -935,11 +943,15 @@ function renderRareDetails(owner) {
     });
     const results = details.filter(detail => ownershipView === 'all' || detail.owned === (ownershipView === 'owned'));
     const status = { missing: 'missing', owned: 'owned', all: 'matching' }[ownershipView];
+    const start = page * pageSize;
+    const end = Math.min(start + pageSize, results.length);
+    const pageCount = Math.ceil(results.length / pageSize);
+    const range = pageCount > 1 ? `Showing ${(start + 1).toLocaleString()}–${end.toLocaleString()} of ` : '';
     summary.textContent = results.length
-      ? `${results.length.toLocaleString()} ${status} ${results.length === 1 ? 'trait' : 'traits'}`
+      ? `${range}${results.length.toLocaleString()} ${status} ${results.length === 1 ? 'trait' : 'traits'}`
       : 'No traits match these filters.';
 
-    const rows = results.slice(0, visibleCount).map(detail => {
+    const rows = results.slice(start, end).map(detail => {
       const entry = el('li');
       const row = el('button', undefined, 'rare-detail-row');
       row.type = 'button';
@@ -959,16 +971,38 @@ function renderRareDetails(owner) {
     });
     list.replaceChildren(...rows);
     ledger.hidden = !rows.length;
-    const remaining = results.length - rows.length;
-    more.hidden = remaining <= 0;
-    more.textContent = `Show ${Math.min(batchSize, Math.max(remaining, 0)).toLocaleString()} more traits`;
+    pagination.hidden = pageCount <= 1;
+    pageLabel.textContent = `Page ${page + 1} of ${pageCount}`;
+    previous.setAttribute('aria-disabled', String(page === 0));
+    next.setAttribute('aria-disabled', String(page + 1 >= pageCount));
   }
   renderDetails();
 }
 
-function renderTitansPyramid(owner, portfolio) {
+function pyramidTierButton(tier, rank, nextTarget) {
+  const button = el('button', undefined, `pyramid-tier${tier.isTitan ? ' pyramid-capstone' : ''}`);
+  button.type = 'button';
+  button.style.setProperty('--rank', String(rank));
+  const label = tier.isTitan
+    ? `Titan capstone, ${tier.owned} owned`
+    : `${tier.classValue}: ${tier.owned} owned, ${tier.required} required per pyramid, ${tier.missingForNext} needed for Pyramid ${nextTarget}`;
+  button.setAttribute('aria-label', label);
+  const mark = el('img', undefined, 'pyramid-tier-mark');
+  mark.src = `src/assets/classes/${tier.classValue.toLowerCase()}-white.webp`;
+  mark.alt = '';
+  const name = el('span', undefined, 'pyramid-tier-name');
+  name.append(el('strong', tier.classValue));
+  const owned = el('span', undefined, 'pyramid-tier-owned');
+  owned.append(el('strong', tier.owned.toLocaleString()), el('small', 'owned'));
+  button.append(mark, name, owned);
+  button.onclick = () => showPyramidDetail(tier, button, nextTarget);
+  return button;
+}
+
+function renderTitansPyramid(owner) {
   const section = $('#titans-pyramid');
   const root = $('#pyramid-content');
+  pyramidRevealObserver?.disconnect();
   root.replaceChildren();
   section.hidden = false;
   if (!owner) {
@@ -1009,23 +1043,7 @@ function renderTitansPyramid(owner, portfolio) {
   summary.append(shortages);
 
   const ranks = el('div', undefined, 'pyramid-ranks');
-  pyramid.tiers.forEach((tier, index) => {
-    const button = el('button', undefined, 'pyramid-tier');
-    button.type = 'button';
-    button.style.setProperty('--rank', String(index + 1));
-    button.setAttribute('aria-label', `${tier.classValue}: ${tier.owned} owned, ${tier.required} required per pyramid, ${tier.missingForNext} needed for Pyramid ${pyramid.nextTarget}`);
-    const mark = el('img', undefined, 'pyramid-tier-mark');
-    mark.src = `src/assets/classes/${tier.classValue.toLowerCase()}-white.webp`;
-    mark.alt = '';
-    mark.setAttribute('aria-hidden', 'true');
-    const name = el('span', undefined, 'pyramid-tier-name');
-    name.append(el('strong', tier.classValue));
-    const owned = el('span', undefined, 'pyramid-tier-owned');
-    owned.append(el('strong', tier.owned.toLocaleString()), el('small', 'owned'));
-    button.append(mark, name, owned);
-    button.onclick = () => showPyramidDetail(tier, button, pyramid.nextTarget);
-    ranks.append(button);
-  });
+  ranks.append(...pyramid.tiers.map((tier, index) => pyramidTierButton(tier, index + 1, pyramid.nextTarget)));
   const titanBox = el('button', undefined, 'pyramid-titan-box');
   titanBox.type = 'button';
   titanBox.setAttribute('aria-label', `${pyramid.titanCount} Titan-class NFTs owned; excluded from pyramid completion`);
@@ -1047,6 +1065,21 @@ function renderTitansPyramid(owner, portfolio) {
   right.append(ranks);
   layout.append(summary, right);
   root.append(layout);
+
+  if (titanTier.owned > 0) {
+    ranks.prepend(pyramidTierButton(titanTier, 0, pyramid.nextTarget));
+    if (typeof IntersectionObserver === 'function') {
+      const threshold = .45;
+      ranks.style.setProperty('--tier-count', String(pyramid.tiers.length));
+      ranks.classList.add('is-awaiting-reveal');
+      pyramidRevealObserver = new IntersectionObserver(([entry], observer) => {
+        if (entry.intersectionRatio < threshold) return;
+        ranks.classList.replace('is-awaiting-reveal', 'is-revealing');
+        observer.disconnect();
+      }, { threshold });
+      pyramidRevealObserver.observe(ranks);
+    }
+  }
 }
 
 function renderUnexpectedPairings(owner, portfolio) {
@@ -1178,6 +1211,7 @@ async function beginWalletSession(wallet) {
 
 function clearFortressSession() {
   fortressSession = null;
+  pyramidRevealObserver?.disconnect();
   $('#fortress-title-prefix').textContent = 'Enter the';
   $('#portfolio-result').hidden = true;
   $('#fortress-entry').hidden = false;
