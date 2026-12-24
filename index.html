@@ -21,7 +21,7 @@
     <nav class="site-nav" aria-label="Primary navigation">
       <a href="#collection" data-view-link="collection" aria-current="page">The Collection</a>
       <a href="#fortress" data-view-link="fortress">The Fortress</a>
-      <a href="#market-deals" data-view-link="market-deals">Market Deals</a>
+      <a href="#marketplace" data-view-link="marketplace">Marketplace</a>
     </nav>
     <div class="site-links">
       <a href="https://www.wayup.io/collection/53d6297f4ede5cd3bfed7281b73fad3dac8dc86a950f7454d84c16ad" target="_blank" rel="noopener noreferrer">Browse Wayup</a>
@@ -40,7 +40,7 @@
         <div id="data-status" class="data-status is-loading" role="status" aria-live="polite"><strong>LOADING COLLECTION</strong><span>Validating the active Titan snapshot…</span></div>
         <div class="toolbar">
           <label class="search"><span class="sr-only">Search Titans</span><input id="search" type="search" placeholder="Search by name or number…"></label>
-          <label><span class="sr-only">Sort items</span><select id="sort"><option value="asc">Number: low to high</option><option value="desc">Number: high to low</option></select></label>
+          <label><span class="sr-only">Sort items</span><select id="sort"><option value="asc">Number: low to high</option><option value="desc">Number: high to low</option><option value="rank-highest">Trait rank: highest first</option><option value="rank-lowest">Trait rank: lowest first</option></select></label>
           <div class="views" role="group" aria-label="Collection view"><button id="grid-view" aria-pressed="true">Grid</button><button id="table-view" aria-pressed="false">Table</button></div>
         </div>
         <div class="workspace">
@@ -59,7 +59,7 @@
           <span class="titan-rail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           <h1><span id="fortress-title-prefix">Enter the</span><strong>Fortress</strong></h1>
           <p>Beyond the gates, your Titans tell a deeper story—rare details, unexpected alliances, and the shape of your collection revealed.</p>
-          <a class="market-jump" href="#market-deals">Browse the market</a>
+          <a class="market-jump" href="#marketplace">Browse the marketplace</a>
         </div>
         <figure class="fortress-art">
           <img src="/src/assets/house-of-titans-fortress-v1.webp" width="1672" height="941" alt="A monumental purple-lit House of Titans fortress rising from a mountain valley." decoding="async" fetchpriority="high">
@@ -116,9 +116,9 @@
       </section>
     </div>
 
-    <section id="market-deals-page" class="page-view market-page" aria-labelledby="market-title" hidden>
+    <section id="marketplace-page" class="page-view market-page" aria-labelledby="market-title" hidden>
       <div class="market-heading">
-        <div><h1 id="market-title">Market <em>Deals</em></h1><p>Find a bargain worthy of your court.</p></div>
+        <div><h1 id="market-title">Marketplace</h1><p>Find a bargain worthy of your court.</p></div>
       </div>
       <div class="market-controls" hidden>
         <label><span>Class</span> <select id="market-class"><option value="">All classes</option></select></label>

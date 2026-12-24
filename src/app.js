@@ -4,6 +4,7 @@ import { publicAnalyticsProvider, publicCollectionProvider, snapshotItems } from
 import { explore, traitOptionCounts } from './explorer.js';
 import { connectCip30Wallet, listCip30Wallets, lookupPortfolio } from './fortress-entry.js';
 import { createTitanImage, readMediaConfig } from './media.js';
+import { getCollectionTraitRanks } from './market.js';
 import { mountMarket } from './market-view.js';
 import { mountTitanDetail } from './titan-detail.js';
 
@@ -504,7 +505,7 @@ function renderTable(visible, root) {
     const nameCell = el('td');
     const button = el('button', item.name, 'text-button');
     button.type = 'button';
-    button.onclick = () => showDetail(item, { showMarketLink: true });
+    button.onclick = () => showDetail(item);
     nameCell.append(button);
     row.append(nameCell);
     categories.forEach(key => row.append(el('td', item.traits[key] ?? '—')));
@@ -526,7 +527,7 @@ function renderGrid(visible, root) {
     button.setAttribute('aria-label', `View ${item.name}`);
     button.setAttribute('aria-haspopup', 'dialog');
     button.append(art(item));
-    button.onclick = () => showDetail(item, { fromCard: button, showMarketLink: true });
+    button.onclick = () => showDetail(item, { fromCard: button });
     const info = el('div', undefined, 'card-info');
     info.append(
       el('span', item.number ? `#${item.number}` : 'VERIFIED TITAN', 'eyebrow'),
@@ -570,7 +571,8 @@ function renderPagination(total, root) {
 
 function render() {
   if (!snapshot) return;
-  const visible = explore(items, state);
+  const ranks = state.sort.startsWith('rank-') ? getCollectionTraitRanks(itemsById, traitCounts) : null;
+  const visible = explore(items, { ...state, ranks });
   const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   if (state.page >= pageCount) state.page = pageCount - 1;
   const start = state.page * PAGE_SIZE;
@@ -674,15 +676,14 @@ async function initialize() {
 const viewTitles = {
   collection: 'House of Titans · Collection Insights',
   fortress: 'The Fortress · House of Titans',
-  'market-deals': 'Market Deals · House of Titans',
+  marketplace: 'Marketplace · House of Titans',
 };
 
 function activateView() {
-  if (location.hash === '#fortress-market') {
-    history.replaceState(history.state, '', '#market-deals');
-  }
   const [route, params] = location.hash.slice(1).split('?', 2);
-  const view = Object.hasOwn(viewTitles, route) ? route : 'collection';
+  const legacyMarket = route === 'market-deals' || route === 'fortress-market';
+  if (legacyMarket) history.replaceState(history.state, '', params ? `#marketplace?${params}` : '#marketplace');
+  const view = legacyMarket ? 'marketplace' : Object.hasOwn(viewTitles, route) ? route : 'collection';
   for (const page of document.querySelectorAll('.page-view')) page.hidden = page.id !== `${view}-page`;
   document.querySelectorAll('[data-view-link]').forEach(link => {
     if (link.dataset.viewLink === view) link.setAttribute('aria-current', 'page');
@@ -691,7 +692,7 @@ function activateView() {
   document.title = viewTitles[view];
   if (view === 'fortress') renderWallets();
   window.scrollTo(0, 0);
-  if (view === 'market-deals') openMarket(new URLSearchParams(params).get('asset'));
+  if (view === 'marketplace') openMarket(new URLSearchParams(params).get('asset'));
 }
 
 function setFortressBusy(busy) {

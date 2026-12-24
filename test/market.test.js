@@ -52,6 +52,7 @@ test('market picks the best supported trait and caps the discount using matching
     if ([1, 2, 3, 7, 8, 9].includes(number)) traits.Head = 'Captain';
     if ([1, 4, 5].includes(number)) traits.Outfit = 'Tunic';
     if ([1, 6].includes(number)) traits.Hand = 'One-Off';
+    if (number === 1) Object.assign(traits, { Eyes: 'Gold', Face: 'Painted', Back: 'Cape' });
     if ([1, 2, 3].includes(number)) {
       Object.assign(traits, { Background: 'Crimson', House: 'High House', Type: 'Male', 'Trait Count': '7' });
     }
@@ -60,7 +61,7 @@ test('market picks the best supported trait and caps the discount using matching
   const listings = [100, 180, 190, 120, 140, 500].map((price, index) => ({ id: id(index + 1), price }));
   const sales = [130, 150, 300, 140].map((price, index) => ({ id: id(index + 7), price }));
   const counts = {
-    Head: { Captain: 20 }, Outfit: { Tunic: 25 }, Hand: { 'One-Off': 2 },
+    Head: { Captain: 20 }, Outfit: { Tunic: 25 }, Hand: { 'One-Off': 2 }, Eyes: { Gold: 4 }, Face: { Painted: 5 }, Back: { Cape: 6 },
     Background: { Crimson: 3 }, House: { 'High House': 3 }, Type: { Male: 3 }, 'Trait Count': { 7: 3 },
   };
   const entries = summarizeMarket({ listings, sales }, items, counts).entries;
@@ -69,8 +70,7 @@ test('market picks the best supported trait and caps the discount using matching
     benchmark: 150, discount: 1 / 3, usesSales: true, comparableCount: 3,
   });
   assert.equal(entries[0].grade, 'A−');
-  assert.equal(entries[0].highlights[0].value, 'Captain');
-  assert.deepEqual(entries[0].highlights.map(trait => trait.category), ['Head', 'Hand', 'Outfit']);
+  assert.deepEqual(entries[0].highlights.map(trait => trait.category), ['Hand', 'Eyes', 'Face', 'Back']);
   assert.equal(entries[1].traitComparison.discount, -.8);
   assert.equal(entries[1].grade, 'B');
 

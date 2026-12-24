@@ -21,6 +21,8 @@ const traitRarityPoints = { legendary: 2, epic: 1, rare: .5, uncommon: 0, common
 const excludedTraitCategories = new Set(['class', 'house', 'background', 'type', 'trait count']);
 let latestFeed;
 let pendingFeed;
+let cachedRanks;
+let cachedSummary;
 
 export async function fetchMarketFeed() {
   if (latestFeed && Date.now() - Date.parse(latestFeed.checkedAt) < 300_000) return latestFeed;
@@ -105,12 +107,27 @@ export function rankTraitUniqueness(itemsById, traitCounts) {
   return ranked;
 }
 
+export function getCollectionTraitRanks(itemsById, traitCounts) {
+  if (itemsById.size !== COLLECTION_SIZE) return null;
+  if (cachedRanks?.itemsById !== itemsById || cachedRanks.traitCounts !== traitCounts) {
+    cachedRanks = { itemsById, traitCounts, ranks: rankTraitUniqueness(itemsById, traitCounts) };
+  }
+  return cachedRanks.ranks;
+}
+
+export function getMarketSummary(feed, itemsById, traitCounts) {
+  if (cachedSummary?.feed !== feed || cachedSummary.itemsById !== itemsById || cachedSummary.traitCounts !== traitCounts) {
+    cachedSummary = { feed, itemsById, traitCounts, market: summarizeMarket(feed, itemsById, traitCounts) };
+  }
+  return cachedSummary.market;
+}
+
 export function summarizeMarket(feed, itemsById, traitCounts) {
   const entries = [];
   const floorsByClass = new Map();
   const listingsByClass = new Map();
   const salesByClass = new Map();
-  const uniqueness = itemsById.size === COLLECTION_SIZE ? rankTraitUniqueness(itemsById, traitCounts) : null;
+  const uniqueness = getCollectionTraitRanks(itemsById, traitCounts);
   for (const sale of feed.sales ?? []) {
     const item = itemsById.get(sale.id);
     const className = item?.traits.Class;
@@ -143,10 +160,7 @@ export function summarizeMarket(feed, itemsById, traitCounts) {
       price: entry.price, total: itemsById.size, classCount: traitCounts.Class?.[entry.className], traits,
       benchmark: Math.min(classMedian, entry.traitComparison?.benchmark ?? Infinity),
     });
-    const highlights = traits.sort((a, b) => a.count - b.count || a.category.localeCompare(b.category));
-    entry.highlights = entry.traitComparison
-      ? [entry.traitComparison.trait, ...highlights.filter(trait => trait !== entry.traitComparison.trait)].slice(0, 4)
-      : highlights.slice(0, 4);
+    entry.highlights = traits.sort((a, b) => a.count - b.count || a.category.localeCompare(b.category)).slice(0, 4);
   }
   return { entries, floor: Number.isFinite(floor) ? floor : null, floorsByClass, collectionSize: itemsById.size };
 }

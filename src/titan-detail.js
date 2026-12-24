@@ -1,7 +1,8 @@
 import { rarityBandFor } from './analytics.js';
 import { COLLECTION_SIZE } from './contracts.js';
 import { collection } from './data.js';
-import { fetchMarketFeed, formatAda, rankTraitUniqueness } from './market.js';
+import { fetchMarketFeed, formatAda, getCollectionTraitRanks, getMarketSummary } from './market.js';
+import { createMarketCardFields } from './market-view.js';
 import { fetchValidatedImage, resolveIpfsImageUrl, titanImageKey } from './media.js';
 
 const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 2 });
@@ -49,10 +50,10 @@ function renderTraits(panel, item, traitCounts, total) {
   panel.append(list);
 }
 
-function portrait(item, makeImage, mediaConfig, marketLink) {
+function portrait(item, makeImage, mediaConfig, tablist) {
   const visual = node('div', undefined, 'titan-detail-visual');
   const media = node('div', undefined, 'titan-detail-art-meta');
-  if (marketLink) media.append(marketLink);
+  media.append(tablist);
   visual.append(makeImage(item), media);
   let identity;
   try {
@@ -109,6 +110,12 @@ function renderHistory(panel, sales, itemId) {
   panel.replaceChildren(node('p', 'Indexed sales in the past 90 days', 'titan-detail-note'), list);
 }
 
+function disclosure(label, body) {
+  const details = node('details', undefined, 'titan-detail-disclosure');
+  details.append(node('summary', label), body);
+  return details;
+}
+
 function animateFromCard(dialog, card) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const from = card.getBoundingClientRect();
@@ -126,47 +133,29 @@ export function mountTitanDetail({ getCollection, makeImage, mediaConfig }) {
   const dialog = document.querySelector('#detail');
   const content = dialog.querySelector('#detail-content');
   const close = dialog.querySelector('#close-detail');
-  let rankedCollection;
-  let ranks;
   let opening;
   close.onclick = () => dialog.close();
   dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
 
-  return function showDetail(item, { fromCard, showMarketLink = false } = {}) {
+  return function showDetail(item, { fromCard, listing } = {}) {
     opening?.cancel();
     const { itemsById, traitCounts } = getCollection();
     const identity = node('div', undefined, 'titan-detail-identity');
+    const heading = node('div');
     const title = node('h2', item.number ? `#${item.number} ${item.name}` : item.name);
     title.id = 'detail-title';
-    if (item.traits.Class) identity.append(node('p', item.traits.Class, 'titan-detail-class'));
-    identity.append(title);
+    if (item.traits.Class) heading.append(node('p', item.traits.Class, 'titan-detail-class'));
+    heading.append(title);
+    const assetName = item.id.slice(collection.policyId.length);
+    const wayup = externalLink('Titan on Wayup', `${collection.sourceUrl}/asset/${encodeURIComponent(assetName)}`, 'titan-detail-action');
+    identity.append(heading, wayup);
 
     const info = node('div', undefined, 'titan-detail-info');
-    const summary = node('div', undefined, 'titan-detail-summary');
-    const listing = node('div', undefined, 'titan-listing-state');
-    listing.setAttribute('aria-live', 'polite');
-    const price = node('strong', 'Checking listings…');
-    const listingNote = node('p', '', 'titan-detail-note');
-    listing.append(price, listingNote);
-    const actions = node('div', undefined, 'titan-detail-actions');
-    const assetName = item.id.slice(collection.policyId.length);
-    actions.append(externalLink('Titan on Wayup', `${collection.sourceUrl}/asset/${encodeURIComponent(assetName)}`, 'titan-detail-action'));
-    summary.append(listing, actions);
-
-    const marketLink = showMarketLink ? node('a', 'View market card', 'titan-detail-action') : null;
-    if (marketLink) {
-      marketLink.hidden = true;
-      marketLink.href = `#market-deals?asset=${encodeURIComponent(item.id)}`;
-      marketLink.onclick = event => {
-        if (!event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) dialog.close();
-      };
-    }
-
     const tablist = node('div', undefined, 'titan-detail-tabs');
     tablist.setAttribute('role', 'tablist');
-    tablist.setAttribute('aria-label', 'Titan details');
-    const tabs = ['Traits', 'Uniqueness', 'History'].map((label, index) => {
-      const tab = node('button', label);
+    tablist.setAttribute('aria-label', 'Titan card view');
+    const tabs = ['Market', 'Traits'].map((label, index) => {
+      const tab = node('button', label, 'titan-detail-action');
       const panel = node('section', undefined, 'titan-detail-panel');
       tab.id = `titan-detail-tab-${index}`;
       tab.type = 'button';
@@ -176,25 +165,29 @@ export function mountTitanDetail({ getCollection, makeImage, mediaConfig }) {
       panel.setAttribute('role', 'tabpanel');
       panel.setAttribute('aria-labelledby', tab.id);
       tab.setAttribute('aria-controls', panel.id);
-      tab.onclick = () => selectTab(index);
+      tab.onclick = () => selectTab(index, true);
       return { tab, panel };
     });
-    const [traits, uniqueness, history] = tabs.map(({ panel }) => panel);
-    renderTraits(traits, item, traitCounts, itemsById.size);
+    const [marketPanel, traits] = tabs.map(({ panel }) => panel);
+    const marketCard = node('div', undefined, 'titan-detail-market-card');
+    const marketStatus = node('p', '', 'titan-detail-note');
+    marketStatus.setAttribute('role', 'status');
+    const history = node('div');
     history.append(node('p', 'Checking sales…', 'titan-detail-note'));
+    marketPanel.append(marketStatus, marketCard, disclosure('Sale history', history));
 
-    function selectTab(index) {
-      tabs.forEach(({ tab, panel }, position) => {
-        tab.tabIndex = position === index ? 0 : -1;
-        tab.setAttribute('aria-selected', String(position === index));
-        panel.hidden = position !== index;
-      });
-      if (index !== 1 || uniqueness.childNodes.length) return;
-      if (rankedCollection !== itemsById) {
-        ranks = itemsById.size === COLLECTION_SIZE ? rankTraitUniqueness(itemsById, traitCounts) : null;
-        rankedCollection = itemsById;
-      }
-      const score = ranks?.get(item.id);
+    const listingStatus = node('div', undefined, 'titan-listing-state');
+    listingStatus.setAttribute('aria-live', 'polite');
+    const price = node('strong', listing ? formatAda(listing.entry.price) : 'Checking listings…');
+    const listingNote = node('p', '', 'titan-detail-note');
+    listingStatus.append(price, listingNote);
+    traits.append(listingStatus);
+    renderTraits(traits, item, traitCounts, itemsById.size);
+    const uniqueness = node('div');
+    const uniquenessDetails = disclosure('Uniqueness', uniqueness);
+    uniquenessDetails.ontoggle = () => {
+      if (!uniquenessDetails.open || uniqueness.childNodes.length) return;
+      const score = getCollectionTraitRanks(itemsById, traitCounts)?.get(item.id);
       if (!score) {
         uniqueness.append(node('p', 'Uniqueness unavailable.', 'titan-detail-note'));
         return;
@@ -203,6 +196,48 @@ export function mountTitanDetail({ getCollection, makeImage, mediaConfig }) {
       facts.append(factsRow('Uniqueness', percent.format(score.shareWithLowerScore)),
         factsRow('Collection trait rank', `#${score.rank.toLocaleString()} of ${COLLECTION_SIZE.toLocaleString()}`));
       uniqueness.append(facts, node('p', 'Uniqueness compares the average rarity of the Titan’s artwork traits with the collection.', 'titan-detail-note'));
+    };
+    traits.append(uniquenessDetails);
+
+    let feed;
+    let activeListing = listing?.entry;
+    let marketMessage = 'Checking listings…';
+    let renderedEntry;
+    let activeIndex = -1;
+    let flip;
+
+    function renderMarketCard() {
+      const market = activeListing && (feed ? getMarketSummary(feed, itemsById, traitCounts) : listing?.market);
+      const entry = market?.entries.find(row => row.id === item.id);
+      marketStatus.hidden = Boolean(entry);
+      marketStatus.textContent = entry ? '' : marketMessage;
+      if (renderedEntry === entry) return;
+      renderedEntry = entry;
+      if (entry) {
+        const { price, benchmarks, stats, highlights } = createMarketCardFields(entry, market);
+        marketCard.replaceChildren(price, benchmarks, stats, highlights);
+      } else {
+        marketCard.replaceChildren();
+      }
+    }
+
+    function selectTab(index, animate = false) {
+      if (index === activeIndex) return;
+      const direction = index > activeIndex ? 1 : -1;
+      activeIndex = index;
+      tabs.forEach(({ tab, panel }, position) => {
+        tab.tabIndex = position === index ? 0 : -1;
+        tab.setAttribute('aria-selected', String(position === index));
+        panel.hidden = position !== index;
+      });
+      if (index === 0) renderMarketCard();
+      flip?.cancel();
+      if (animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        flip = info.animate([
+          { transform: `perspective(1100px) rotateY(${direction * 52}deg)`, opacity: .65 },
+          { transform: 'perspective(1100px) rotateY(0deg)', opacity: 1 },
+        ], { duration: 310, easing: 'ease-out' });
+      }
     }
 
     tablist.onkeydown = event => {
@@ -212,29 +247,35 @@ export function mountTitanDetail({ getCollection, makeImage, mediaConfig }) {
         ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
       if (next === undefined) return;
       event.preventDefault();
-      selectTab(next);
+      selectTab(next, true);
       tabs[next].tab.focus();
     };
     tablist.append(...tabs.map(({ tab }) => tab));
-    selectTab(0);
-    info.append(summary, tablist, traits, uniqueness, history);
-    content.replaceChildren(identity, portrait(item, makeImage, mediaConfig, marketLink), info);
+    info.append(marketPanel, traits);
+    selectTab(listing ? 0 : 1);
+    content.replaceChildren(identity, portrait(item, makeImage, mediaConfig, tablist), info);
     dialog.scrollTop = 0;
     dialog.showModal();
     close.focus({ preventScroll: true });
     opening = fromCard ? animateFromCard(dialog, fromCard) : null;
 
-    fetchMarketFeed().then(feed => {
-      const active = feed.listings.find(entry => entry.id === item.id);
-      if (active && marketLink) marketLink.hidden = false;
-      price.textContent = active ? formatAda(active.price) : 'No active listing';
+    fetchMarketFeed().then(data => {
+      if (!dialog.open || !content.contains(info)) return;
+      feed = data;
+      activeListing = feed.listings.find(entry => entry.id === item.id);
+      marketMessage = 'No active listing';
+      price.textContent = activeListing ? formatAda(activeListing.price) : marketMessage;
       const checked = checkedAt.format(new Date(feed.checkedAt));
-      listingNote.textContent = active ? `Listed · Checked ${checked}` : `Checked ${checked} · Realtap`;
-      if (active?.rank) listingNote.append(node('span', ` · Realtap rarity rank #${active.rank.toLocaleString()}`));
+      listingNote.textContent = activeListing ? `Listed · Checked ${checked}` : `Checked ${checked} · Realtap`;
+      if (activeListing?.rank) listingNote.append(node('span', ` · Realtap rarity rank #${activeListing.rank.toLocaleString()}`));
       renderHistory(history, feed.sales, item.id);
+      if (activeIndex === 0) renderMarketCard();
     }).catch(() => {
-      price.textContent = 'Listing data unavailable';
+      if (!dialog.open || !content.contains(info)) return;
+      marketMessage = 'Listing data unavailable';
+      if (!activeListing) price.textContent = marketMessage;
       renderHistory(history, null, item.id);
+      if (activeIndex === 0) renderMarketCard();
     });
   };
 }

@@ -14,7 +14,7 @@
   font: normal clamp(2.3rem, 4.5vw, 3.4rem)/1.08 Georgia, serif;
   letter-spacing: -.035em;
 }
-.market-heading h1 em, .market-jump { color: var(--accent); }
+.market-jump { color: var(--accent); }
 .market-heading p { margin: 0; color: var(--muted); }
 .market-jump { display: inline-block; padding: .45rem 0; text-underline-offset: .24em; font-size: .9rem; }
 .market-controls {

@@ -1,11 +1,18 @@
-export function explore(items, { query = '', traits = {}, favoritesOnly = false, favorites = [], sort = 'asc' } = {}) {
+export function explore(items, { query = '', traits = {}, favoritesOnly = false, favorites = [], sort = 'asc', ranks } = {}) {
   const text = query.trim().toLowerCase();
+  const sortByRank = sort === 'rank-highest' || sort === 'rank-lowest';
+  const rankDirection = sort === 'rank-lowest' ? -1 : 1;
+  const rankPosition = item => {
+    const rank = ranks?.get(item.id)?.rank;
+    return rank == null ? Number.MAX_SAFE_INTEGER : rankDirection * rank;
+  };
   return items.filter(item => (!text || item.name.toLowerCase().includes(text) || String(item.number ?? '') === text)
     && Object.entries(traits).every(([key, value]) => !value || item.traits[key] === value)
     && (!favoritesOnly || favorites.includes(item.id)))
     .sort((a, b) => {
       const left = a.number ?? Number.MAX_SAFE_INTEGER;
       const right = b.number ?? Number.MAX_SAFE_INTEGER;
+      if (sortByRank) return rankPosition(a) - rankPosition(b) || left - right;
       return sort === 'desc' ? right - left : left - right;
     });
 }

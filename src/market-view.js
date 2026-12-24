@@ -1,6 +1,6 @@
 import { rarityBandFor } from './analytics.js';
 import { COLLECTION_SIZE } from './contracts.js';
-import { fetchMarketFeed, filterMarket, formatAda, MARKET_MINT_PRICE, summarizeMarket, TITAN_EARNED_BY_CLASS } from './market.js';
+import { fetchMarketFeed, filterMarket, formatAda, getMarketSummary, MARKET_MINT_PRICE, TITAN_EARNED_BY_CLASS } from './market.js';
 
 const pageSize = 10;
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -86,6 +86,22 @@ function pricePanel(entry) {
   return panel;
 }
 
+export function createMarketCardFields(entry, market) {
+  const highlights = el('ul', 'market-traits');
+  highlights.hidden = !entry.highlights.length;
+  for (const trait of entry.highlights) {
+    const tag = el('li', trait === entry.traitComparison?.trait ? 'market-deal-trait' : null);
+    const band = rarityBandFor((trait.count / market.collectionSize) * 100);
+    const dot = el('span', `market-trait-dot is-${band}`);
+    dot.setAttribute('role', 'img');
+    dot.setAttribute('aria-label', `${band} trait`);
+    tag.append(dot, el('strong', null, trait.value),
+      el('small', null, `${trait.category} · ${trait.count.toLocaleString()} in collection`));
+    highlights.append(tag);
+  }
+  return { price: pricePanel(entry), benchmarks: comparison(entry, market), stats: listingStats(entry), highlights };
+}
+
 function listingCard(entry, market, makeImage, showDetail) {
   const card = el('article', 'market-card');
   const artwork = el('button', 'market-art');
@@ -95,38 +111,21 @@ function listingCard(entry, market, makeImage, showDetail) {
   artwork.append(makeImage(entry.item));
   card.onclick = () => {
     artwork.focus({ preventScroll: true });
-    showDetail(entry.item, { fromCard: card });
+    showDetail(entry.item, { fromCard: card, listing: { entry, market } });
   };
   const content = el('div', 'market-card-content');
   const identity = el('div', 'market-identity');
   identity.append(el('p', 'market-origin', entry.className));
   const label = entry.item.number ? `#${entry.item.number} ${entry.item.name}` : entry.item.name;
   identity.append(el('h3', null, label));
-  content.append(identity, pricePanel(entry), comparison(entry, market));
-  card.append(artwork, content, listingStats(entry));
-
-  if (entry.highlights.length) {
-    const traits = el('ul', 'market-traits');
-    for (const trait of entry.highlights) {
-      const tag = el('li', trait === entry.traitComparison?.trait ? 'market-deal-trait' : null);
-      const band = rarityBandFor((trait.count / market.collectionSize) * 100);
-      const dot = el('span', `market-trait-dot is-${band}`);
-      dot.setAttribute('role', 'img');
-      dot.setAttribute('aria-label', `${band} trait`);
-      tag.append(
-        dot,
-        el('strong', null, trait.value),
-        el('small', null, `${trait.category} · ${trait.count.toLocaleString()} in collection`),
-      );
-      traits.append(tag);
-    }
-    card.append(traits);
-  }
+  const { price, benchmarks, stats, highlights } = createMarketCardFields(entry, market);
+  content.append(identity, price, benchmarks);
+  card.append(artwork, content, stats, highlights);
   return card;
 }
 
 export function mountMarket({ getCollection, makeImage, showDetail }) {
-  const section = $('#market-deals-page');
+  const section = $('#marketplace-page');
   const controls = section.querySelector('.market-controls');
   const sort = $('#market-order');
   const filter = $('#market-class');
@@ -176,7 +175,7 @@ export function mountMarket({ getCollection, makeImage, showDetail }) {
       const [data, { itemsById, traitCounts }] = await Promise.all([fetchMarketFeed(), getCollection()]);
       checkedAt = new Date(data.checkedAt);
       if (!itemsById.size || !Number.isFinite(+checkedAt)) throw new Error('Collection data unavailable');
-      market = summarizeMarket(data, itemsById, traitCounts);
+      market = getMarketSummary(data, itemsById, traitCounts);
       const selectedClass = filter.value;
       filter.replaceChildren(new Option('All classes', ''));
       for (const className of [...market.floorsByClass.keys()].sort()) filter.add(new Option(className, className));

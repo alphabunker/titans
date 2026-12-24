@@ -15,6 +15,12 @@ test('search, trait selection and favorites intersect', () => {
  assert.equal(explore(items, { traits: { House: 'Not a real house' }, favoritesOnly: true, favorites: ['one'] }).length, 0);
 });
 test('descending sort does not mutate provider records', () => { assert.equal(explore(items, { sort: 'desc' })[0].number, 3); assert.equal(items[0].number, 1); });
+test('trait rank sorts either direction and leaves unranked Titans last', () => {
+ const ranks = new Map([['one', { rank: 9 }], ['three', { rank: 1 }]]);
+ assert.deepEqual(explore(items, { sort: 'rank-highest', ranks }).map(item => item.id), ['three', 'one', 'two']);
+ assert.deepEqual(explore(items, { sort: 'rank-lowest', ranks }).map(item => item.id), ['one', 'three', 'two']);
+ assert.deepEqual(explore(items, { sort: 'rank-highest', ranks, traits: { Class: 'Military' } }).map(item => item.id), ['one']);
+});
 test('trait options derive from metadata, not fixed UI fields', () => { assert.deepEqual(traitOptions([{ traits: { New: 'B' } }, { traits: { New: 'A' } }]), { New: ['A', 'B'] }); });
 test('trait option counts reconcile to loaded metadata', () => {
  assert.deepEqual(traitOptionCounts(items), {

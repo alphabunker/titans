@@ -19,7 +19,16 @@
   gap: .9rem clamp(1.25rem, 3vw, 2.5rem);
 }
 
-.titan-detail-identity { grid-area: identity; padding-right: 2.25rem; }
+.titan-detail-identity {
+  grid-area: identity;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .6rem;
+  padding-right: 2.25rem;
+}
+.titan-detail-identity > div { min-width: 0; }
 .titan-detail-class { margin: 0 0 .35rem; color: var(--accent); font-size: .85rem; }
 #detail-title { margin: 0; font: normal clamp(1.6rem, 3.5vw, 2.65rem)/1.08 Georgia, serif; overflow-wrap: anywhere; }
 .titan-detail-visual { grid-area: art; min-width: 0; }
@@ -31,9 +40,8 @@
 .titan-detail-note { margin: 0; color: var(--muted); font-size: .78rem; line-height: 1.45; }
 
 .titan-detail-info { grid-area: info; min-width: 0; }
-.titan-detail-summary { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: .7rem; }
+.titan-listing-state { padding-bottom: .6rem; border-bottom: 1px solid var(--line); }
 .titan-listing-state strong { display: block; margin-bottom: .15rem; font: normal 1.35rem/1.15 Georgia, serif; }
-.titan-detail-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
 .titan-detail-action {
   display: inline-flex;
   align-items: center;
@@ -49,17 +57,15 @@
 }
 .titan-detail-action:hover { background: color-mix(in srgb, var(--accent) 12%, var(--bg)); }
 
-.titan-detail-tabs { display: flex; gap: .8rem; border-bottom: 1px solid var(--line); margin: 1rem 0 .25rem; }
-.titan-detail-tabs button {
-  padding: .6rem .1rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--muted);
-  font-size: .9rem;
-}
-.titan-detail-tabs [aria-selected=true] { border-bottom-color: var(--accent); color: #fff; }
-.titan-detail-panel > .titan-detail-note { margin: .75rem 0 0; }
+.titan-detail-tabs { display: inline-flex; gap: .3rem; }
+.titan-detail-tabs .titan-detail-action { padding-inline: .6rem; }
+.titan-detail-tabs [aria-selected=true] { background: var(--selected); color: #fff; }
+.titan-detail-panel > .titan-detail-note { margin: .75rem 0; }
+.titan-detail-market-card { display: grid; gap: .65rem; }
+.titan-detail-market-card:empty { display: none; }
+.titan-detail-disclosure { margin-top: .85rem; border-top: 1px solid var(--line); }
+.titan-detail-disclosure summary { padding: .6rem 0; color: var(--accent); font-size: .85rem; cursor: pointer; }
+.titan-detail-disclosure .titan-detail-note { margin-top: .5rem; }
 .titan-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.25rem; margin: 0; }
 .titan-fact { padding: .65rem 0; border-bottom: 1px solid var(--line); }
 .titan-fact dt { color: var(--muted); font-size: .76rem; }
