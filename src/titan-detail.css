@@ -26,8 +26,7 @@
 #detail .titan-media { margin: 0; max-height: none; border: 1px solid var(--selected); border-radius: .55rem; }
 #detail .titan-media img { object-fit: contain; }
 .titan-detail-art-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem .9rem; margin-top: .65rem; }
-.titan-detail-art-meta p, .titan-detail-art-meta [role=status]:not(:empty) { flex-basis: 100%; }
-.titan-detail-art-meta a { color: var(--accent); text-underline-offset: .2em; font-size: .78rem; }
+.titan-detail-art-meta [role=status]:not(:empty) { flex-basis: 100%; }
 .titan-detail-note { margin: 0; color: var(--muted); font-size: .78rem; line-height: 1.45; }
 
 .titan-detail-info { grid-area: info; min-width: 0; }
@@ -47,7 +46,7 @@
   line-height: 1.15;
   text-decoration: none;
 }
-.titan-detail-action:hover, .titan-detail-action[aria-pressed=true] { color: var(--accent); border-color: var(--accent); }
+.titan-detail-action:hover { color: var(--accent); border-color: var(--accent); }
 
 .titan-detail-tabs { display: flex; gap: .8rem; border-bottom: 1px solid var(--line); margin: 1rem 0 .25rem; }
 .titan-detail-tabs button {
@@ -64,12 +63,9 @@
 .titan-fact { padding: .65rem 0; border-bottom: 1px solid var(--line); }
 .titan-fact dt { color: var(--muted); font-size: .76rem; }
 .titan-fact dd { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem; margin: .18rem 0 0; font-size: .95rem; overflow-wrap: anywhere; }
-.titan-fact small { flex: 0 0 auto; color: var(--accent); font-size: .76rem; font-variant-numeric: tabular-nums; }
-.titan-fact .is-legendary { color: #e8c655; }
-.titan-fact .is-epic { color: #c39aed; }
-.titan-fact .is-rare { color: #74b8eb; }
-.titan-fact .is-uncommon { color: #91c77f; }
-.titan-fact .is-common { color: var(--muted); }
+.titan-trait-frequency { flex: 0 0 auto; display: grid; justify-items: end; gap: .25rem; }
+.titan-trait-frequency small { font-size: .76rem; font-variant-numeric: tabular-nums; }
+.titan-trait-frequency .rarity-pill { padding: .28rem .44rem; }
 
 @media (max-width: 610px) {
   #detail-content { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'identity' 'art' 'info'; grid-template-rows: auto; }

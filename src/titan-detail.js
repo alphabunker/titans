@@ -23,11 +23,17 @@ function externalLink(text, url, className) {
   return link;
 }
 
-function factsRow(label, value, note, noteClass) {
+function factsRow(label, value, share) {
   const row = node('div', undefined, 'titan-fact');
   const detail = node('dd', undefined);
   detail.append(node('span', value));
-  if (note) detail.append(node('small', note, noteClass));
+  if (share != null) {
+    const band = rarityBandFor(share * 100);
+    const frequency = node('span', undefined, 'titan-trait-frequency');
+    frequency.append(node('small', percent.format(share), `is-${band}`),
+      node('span', band, `rarity-pill is-${band}`));
+    detail.append(frequency);
+  }
   row.append(node('dt', label), detail);
   return row;
 }
@@ -38,9 +44,7 @@ function renderTraits(panel, item, traitCounts, total) {
   for (const [category, value] of Object.entries({ Class, House, ...traits })) {
     if (!value) continue;
     const count = traitCounts[category]?.[value];
-    const share = count && total ? count / total : null;
-    list.append(factsRow(category, value, share === null ? null : percent.format(share),
-      share === null ? null : `is-${rarityBandFor(share * 100)}`));
+    list.append(factsRow(category, value, count && total ? count / total : null));
   }
   panel.append(list);
 }
@@ -48,18 +52,13 @@ function renderTraits(panel, item, traitCounts, total) {
 function portrait(item, makeImage, mediaConfig) {
   const visual = node('div', undefined, 'titan-detail-visual');
   visual.append(makeImage(item));
-  const source = node('p', `${item.metadataStandard} · ${item.source.provider} · ${date.format(new Date(item.source.retrievedAt))}`, 'titan-detail-note');
-  const media = node('div', undefined, 'titan-detail-art-meta');
-  media.append(source);
-
   let identity;
   try {
     identity = resolveIpfsImageUrl(item, mediaConfig);
   } catch {
-    visual.append(media);
     return visual;
   }
-  const original = externalLink('Original on IPFS', identity.url);
+  const media = node('div', undefined, 'titan-detail-art-meta');
   const download = node('button', 'Download artwork', 'titan-detail-action');
   download.type = 'button';
   const state = node('span', '', 'titan-detail-note');
@@ -88,7 +87,7 @@ function portrait(item, makeImage, mediaConfig) {
       download.disabled = false;
     }
   };
-  media.append(download, original, state);
+  media.append(download, state);
   visual.append(media);
   return visual;
 }
@@ -109,7 +108,7 @@ function renderHistory(panel, sales, itemId) {
   panel.replaceChildren(node('p', 'Indexed sales in the past 90 days', 'titan-detail-note'), list);
 }
 
-export function mountTitanDetail({ getCollection, makeImage, makeSaveButton, mediaConfig }) {
+export function mountTitanDetail({ getCollection, makeImage, mediaConfig }) {
   const dialog = document.querySelector('#detail');
   const content = dialog.querySelector('#detail-content');
   const close = dialog.querySelector('#close-detail');
@@ -135,7 +134,7 @@ export function mountTitanDetail({ getCollection, makeImage, makeSaveButton, med
     listing.append(price, listingNote);
     const actions = node('div', undefined, 'titan-detail-actions');
     const assetName = item.id.slice(collection.policyId.length);
-    actions.append(externalLink('Titan on Wayup', `${collection.sourceUrl}/asset/${encodeURIComponent(assetName)}`, 'titan-detail-action'), makeSaveButton(item));
+    actions.append(externalLink('Titan on Wayup', `${collection.sourceUrl}/asset/${encodeURIComponent(assetName)}`, 'titan-detail-action'));
     summary.append(listing, actions);
 
     const tablist = node('div', undefined, 'titan-detail-tabs');

@@ -1,6 +1,6 @@
 import { buildOwnerAnalytics } from './analytics.js';
 import { publicAnalyticsProvider, publicCollectionProvider, snapshotItems } from './data.js';
-import { collectionSummary, explore, traitOptionCounts } from './explorer.js';
+import { explore, traitOptionCounts } from './explorer.js';
 import { connectCip30Wallet, listCip30Wallets, lookupPortfolio } from './fortress-entry.js';
 import { createTitanImage, readMediaConfig } from './media.js';
 import { mountMarket } from './market-view.js';
@@ -8,7 +8,6 @@ import { mountTitanDetail } from './titan-detail.js';
 
 const $ = selector => document.querySelector(selector);
 const PAGE_SIZE = 48;
-const STALE_AFTER_MS = 48 * 60 * 60 * 1000;
 const mediaConfig = readMediaConfig();
 let items = [];
 let snapshot = null;
@@ -36,10 +35,6 @@ const el = (tag, text, className) => {
   return node;
 };
 
-const formatDate = value => new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium', timeStyle: 'short',
-}).format(new Date(value));
-
 function art(item, detail = false) {
   return createTitanImage(item, { ...mediaConfig, detail });
 }
@@ -47,7 +42,6 @@ function art(item, detail = false) {
 const showDetail = mountTitanDetail({
   getCollection: () => ({ itemsById, traitCounts }),
   makeImage: item => art(item, true),
-  makeSaveButton: item => saveButton(item, { showLabel: true }),
   mediaConfig,
 });
 
@@ -474,21 +468,15 @@ function saveFavorites() {
   try { localStorage.setItem('titans-saved-v1', JSON.stringify(state.favorites)); } catch { /* Continue in memory. */ }
 }
 
-function saveButton(item, { showLabel = false } = {}) {
-  const button = el('button', undefined, showLabel ? 'titan-detail-action' : 'save');
+function saveButton(item) {
+  const saved = state.favorites.includes(item.id);
+  const button = el('button', saved ? '★' : '☆', 'save');
   button.type = 'button';
-  const update = () => {
-    const saved = state.favorites.includes(item.id);
-    button.textContent = showLabel ? (saved ? 'Saved' : 'Save Titan') : (saved ? '★' : '☆');
-    button.setAttribute('aria-label', `${saved ? 'Unsave' : 'Save'} ${item.name}`);
-    button.setAttribute('aria-pressed', String(saved));
-  };
-  update();
+  button.setAttribute('aria-label', `${saved ? 'Unsave' : 'Save'} ${item.name}`);
+  button.setAttribute('aria-pressed', String(saved));
   button.onclick = () => {
-    const saved = state.favorites.includes(item.id);
     state.favorites = saved ? state.favorites.filter(id => id !== item.id) : [...state.favorites, item.id];
     saveFavorites();
-    update();
     render();
   };
   return button;
@@ -630,26 +618,13 @@ function renderFilters() {
   }
 }
 
-function renderSnapshotState() {
-  const age = Date.now() - new Date(snapshot.activatedAt).getTime();
-  const partial = snapshot.status === 'partial';
-  const stale = age > STALE_AFTER_MS;
-  const status = $('#data-status');
-  status.className = `data-status ${partial || stale ? 'is-warning' : 'is-current'}`;
-  const label = partial ? 'PARTIAL SNAPSHOT' : stale ? 'SNAPSHOT MAY BE STALE' : 'VERIFIED SNAPSHOT';
-  const message = partial
-    ? `${snapshot.assetCount.toLocaleString()} of ${snapshot.expectedCount.toLocaleString()} Titans are available.`
-    : `${snapshot.assetCount.toLocaleString()} Titans · updated ${formatDate(snapshot.activatedAt)}`;
-  status.replaceChildren(el('strong', label), el('span', message));
-  $('#snapshot-label').textContent = partial ? 'PARTIAL COLLECTION' : 'COMPLETE COLLECTION';
-}
-
 function setControlsDisabled(disabled) {
   for (const control of document.querySelectorAll('.toolbar input, .toolbar select, .toolbar button, aside input, aside button')) control.disabled = disabled;
 }
 
 function renderUnavailable() {
   const status = $('#data-status');
+  status.hidden = false;
   status.className = 'data-status is-error';
   const retry = el('button', 'Try again', 'retry-button');
   retry.type = 'button';
@@ -664,6 +639,7 @@ function renderUnavailable() {
 
 async function initialize() {
   const status = $('#data-status');
+  status.hidden = false;
   status.className = 'data-status is-loading';
   status.replaceChildren(el('strong', 'LOADING COLLECTION'), el('span', 'Validating the active Titan snapshot…'));
   setControlsDisabled(true);
@@ -682,13 +658,10 @@ async function initialize() {
       if (Array.isArray(saved)) state.favorites = saved.filter(id => items.some(item => item.id === id));
     } catch { /* Storage is optional; the explorer still works in memory. */ }
     renderFilters();
-    const summary = collectionSummary(items, snapshot.expectedCount);
-    $('#total').textContent = summary.titans.toLocaleString();
-    $('#collection-percentage').textContent = summary.percentage;
-    $('#class-total').textContent = summary.classes.toLocaleString();
-    renderSnapshotState();
+    $('#snapshot-label').textContent = snapshot.status === 'partial' ? 'PARTIAL COLLECTION' : 'COMPLETE COLLECTION';
     setControlsDisabled(false);
     render();
+    status.hidden = true;
   } catch {
     snapshot = null;
     renderUnavailable();
