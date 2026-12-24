@@ -1,4 +1,5 @@
 import { buildOwnerAnalytics } from './analytics.js';
+import { selectCharacterPortraits } from './character-portraits.js';
 import { publicAnalyticsProvider, publicCollectionProvider, snapshotItems } from './data.js';
 import { explore, traitOptionCounts } from './explorer.js';
 import { connectCip30Wallet, listCip30Wallets, lookupPortfolio } from './fortress-entry.js';
@@ -761,7 +762,9 @@ function renderPortfolio(session, portfolio) {
   const owner = analytics ? buildOwnerAnalytics(portfolio.assetIds, analytics) : null;
   const canonicalOwned = owner?.summary.titans ?? portfolio.assetIds.filter(assetId => items.some(item => item.id === assetId)).length;
   $('#fortress-title-prefix').textContent = 'Welcome to the';
-  $('#portfolio-source').textContent = session.kind === 'wallet' ? `${session.label.toUpperCase()} · CONNECTED WALLET` : 'MANUALLY ENTERED ADDRESS';
+  const source = $('#portfolio-source');
+  source.hidden = session.kind !== 'wallet';
+  source.textContent = source.hidden ? '' : `${session.label.toUpperCase()} · CONNECTED WALLET`;
   $('#portfolio-count').textContent = canonicalOwned.toLocaleString();
   $('#portfolio-percentage').textContent = owner ? `${owner.summary.collectionPercentage.toFixed(owner.summary.percentagePrecision)}%` : `${((canonicalOwned / 6500) * 100).toFixed(2)}%`;
   const representedClasses = owner ? owner.summary.classesRepresented : new Set(portfolio.assetIds.flatMap(assetId => {
@@ -770,9 +773,9 @@ function renderPortfolio(session, portfolio) {
   })).size;
   $('#portfolio-classes').textContent = `${representedClasses.toLocaleString()}/6`;
   $('#clear-portfolio').textContent = 'Disconnect';
+  renderTitansPyramid(owner);
   renderCollectionCharacter(owner);
   renderUnexpectedPairings(owner, portfolio);
-  renderTitansPyramid(owner);
   renderRareDetails(owner);
   renderMiniCollections(owner);
   $('#fortress-entry').hidden = true;
@@ -1157,23 +1160,31 @@ function renderCollectionCharacter(owner) {
     root.append(state);
   } else {
     const grid = el('div', undefined, 'character-grid');
+    const portraits = selectCharacterPortraits(owner.character.highlights, itemAtAnalyticsIndex);
     for (const highlight of owner.character.highlights) {
-      const representative = itemAtAnalyticsIndex(highlight.representativeIndex);
-      if (!representative) continue;
+      const portrait = portraits.get(highlight.key);
       const card = el('article', undefined, 'character-card');
-      const visual = el('div', undefined, 'character-visual');
-      visual.append(art(representative));
+      if (portrait) {
+        const visual = el('div', undefined, 'character-visual');
+        visual.append(art(portrait));
+        card.append(visual);
+      }
       const body = el('div', undefined, 'character-card-body');
-      body.append(
-        el('span', highlight.category.toUpperCase(), 'eyebrow'),
-        el('h3', highlight.value),
-        el('p', `${highlight.ownedCount.toLocaleString()} of your Titans · ${highlight.collectionCount.toLocaleString()} of 6,500`, 'muted'),
-      );
-      const open = el('button', `View your ${highlight.ownedCount.toLocaleString()} matching ${highlight.ownedCount === 1 ? 'Titan' : 'Titans'}`, 'character-open');
+      const caption = el('div', undefined, 'character-card-caption');
+      caption.append(el('span', highlight.category, 'eyebrow'));
+      if (portrait?.number) caption.append(el('span', `Titan #${portrait.number.toLocaleString()}`, 'character-portrait-number'));
+      const stats = el('dl', undefined, 'character-card-stats');
+      for (const [label, count] of [['In your ranks', highlight.ownedCount], ['In all 6,500', highlight.collectionCount]]) {
+        const stat = el('div');
+        stat.append(el('dt', label), el('dd', count.toLocaleString()));
+        stats.append(stat);
+      }
+      const open = el('button', 'Meet the matches', 'character-open');
       open.type = 'button';
+      open.setAttribute('aria-label', `Meet the matches for ${highlight.value} (${highlight.category})`);
       open.onclick = () => showCharacterDetail(highlight);
-      body.append(open);
-      card.append(visual, body);
+      body.append(caption, el('h3', highlight.value), stats, open);
+      card.append(body);
       grid.append(card);
     }
     root.append(grid);
