@@ -78,14 +78,6 @@ h1 em,.eyebrow,.text-button,.empty-number{color:var(--accent)}
   color: #e5dbe8;
 }
 .banner-title p > span { display: block; text-wrap: balance; }
-.market-jump {
-  display: block;
-  width: fit-content;
-  margin: auto;
-  color: #eccb94;
-  text-underline-offset: .2em;
-}
-.market-jump:hover { color: #fff7ec; }
 @media (min-width: 1441px) {
   .banner-art {
     --art-fade: linear-gradient(to right, transparent, #0003 12%, #000 43%, #000 93%, transparent);
