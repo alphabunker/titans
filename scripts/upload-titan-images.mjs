@@ -8,11 +8,15 @@ import { titanImageKey } from '../src/media.js';
 const exec = promisify(execFile);
 const { values } = parseArgs({ options: {
   directory: { type: 'string', default: '.data/titan-images' },
+  bucket: { type: 'string', default: 'titans-images-preview' },
   expected: { type: 'string' },
 } });
 const expected = values.expected === undefined ? null : Number(values.expected);
 if (expected !== null && (!Number.isSafeInteger(expected) || expected < 1)) throw new Error('Invalid --expected count');
-const bucket = 'titans-images-preview';
+const bucket = values.bucket;
+if (!['titans-images-preview', 'titans-images-production'].includes(bucket)) {
+  throw new Error('Choose the preview or production Titan image bucket');
+}
 async function wrangler(...args) {
   try {
     const { stdout } = await exec('npx', ['--offline', 'wrangler@4.151.1', ...args, '--json']);

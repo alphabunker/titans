@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      SITE_URL: ${{ vars.MONITORED_SITE_URL || 'https://feat-collection-explorer.titans-preview.pages.dev' }}
+      SITE_URL: ${{ vars.MONITORED_SITE_URL || 'https://eldarforest.xyz' }}
     steps:
       - name: Check active snapshot health
         run: |

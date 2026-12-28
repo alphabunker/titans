@@ -12,13 +12,16 @@ const { values } = parseArgs({ options: {
   output: { type: 'string', default: '.data/titan-images' },
   gateway: { type: 'string' },
   concurrency: { type: 'string', default: '4' },
+  offset: { type: 'string', default: '0' },
   limit: { type: 'string' },
 } });
 const concurrency = Number(values.concurrency);
+const offset = Number(values.offset);
 const limit = values.limit === undefined ? Infinity : Number(values.limit);
 if (!values.input || !Number.isInteger(concurrency) || concurrency < 1 || concurrency > 16
+  || !Number.isSafeInteger(offset) || offset < 0
   || (values.limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1))) {
-  throw new TypeError('Usage: node scripts/prepare-titan-images.mjs --input SNAPSHOT.json [--output DIRECTORY] [--gateway HOST] [--concurrency 1–16] [--limit COUNT]');
+  throw new TypeError('Usage: node scripts/prepare-titan-images.mjs --input SNAPSHOT.json [--output DIRECTORY] [--gateway HOST] [--concurrency 1–16] [--offset COUNT] [--limit COUNT]');
 }
 
 const snapshot = JSON.parse(await readFile(values.input, 'utf8'));
@@ -29,7 +32,7 @@ for (const asset of snapshot.assets) {
   images.set(image.cid, image);
 }
 if (!images.size) throw new TypeError('The snapshot contains no images');
-const queue = [...images.values()].slice(0, limit);
+const queue = [...images.values()].slice(offset, offset + limit);
 const output = resolve(values.output);
 await run('ffmpeg', ['-version']);
 await run('cwebp', ['-version']);
@@ -40,7 +43,7 @@ async function sourceImage(url) {
     try {
       return await fetchValidatedImage(url, { timeoutMs: 30_000 });
     } catch (error) {
-      if (attempt === 3) throw error;
+      if (error.status === 429 || attempt === 3) throw error;
       await delay(attempt * 1500);
     }
   }
@@ -86,18 +89,22 @@ let failed = 0;
 let gatewayThrottled = false;
 await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
   while (!gatewayThrottled && next < queue.length) {
-    const image = queue[next++];
+    const index = next++;
+    const image = queue[index];
     try {
       await prepare(image);
       completed++;
       if (completed % 100 === 0) console.log(`${completed}/${queue.length} ready`);
     } catch (error) {
       failed++;
-      if (error.message.includes('HTTP 429')) gatewayThrottled = true;
+      if (error.status === 429) {
+        gatewayThrottled = true;
+        process.send?.({ index: offset + index, retryAfter: error.retryAfter });
+      }
       console.error(`${image.cid}: ${error.stderr?.trim() || error.message}`);
     }
   }
 }));
 console.log(`${completed}/${queue.length} unique images ready, ${failed} failed`);
 if (gatewayThrottled) console.error('Gateway rate limit reached. Resume after the limit resets or use a gateway approved for the bulk download.');
-if (failed) process.exitCode = 1;
+if (failed) process.exitCode = gatewayThrottled ? 75 : 2;

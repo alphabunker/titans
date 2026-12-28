@@ -25,9 +25,8 @@ be least privilege and must never be copied into workflow text or artifacts.
 The repository has `preview` and `production` GitHub environments. Preview
 contains only the non-production resource variables and its least-privilege
 deployment token. Production accepts
-deployments from `main` only; production resource variables and credentials
-remain intentionally unset until those separate resources are approved and
-provisioned. Required reviewers should be added if the repository plan exposes
+deployments from `main` only; the production workflow selects `wrangler.production.jsonc` for the live
+database and private buckets. Preview uses `wrangler.jsonc`. Required reviewers should be added if the repository plan exposes
 that protection rule.
 
 ## Metadata publication

@@ -44,7 +44,12 @@ export async function fetchValidatedImage(url, {
   const timeout = setTimeout(() => controller.abort(new DOMException('Image request timed out', 'TimeoutError')), timeoutMs);
   try {
     const response = await fetchImpl(url, { signal: controller.signal, mode: 'cors', credentials: 'omit', redirect: 'follow' });
-    if (!response.ok) throw new TypeError(`Image request failed with HTTP ${response.status}`);
+    if (!response.ok) {
+      const error = new TypeError(`Image request failed with HTTP ${response.status}`);
+      error.status = response.status;
+      error.retryAfter = response.headers.get('retry-after');
+      throw error;
+    }
     const contentType = response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
     if (!SAFE_IMAGE_TYPES.has(contentType)) throw new TypeError(`Unsupported image MIME type: ${contentType || 'missing'}`);
     const declaredBytes = Number(response.headers.get('content-length'));

@@ -37,6 +37,9 @@ jobs:
           node-version: 22
       - run: npm run check
       - run: npm test
+      - name: Select production database and storage bindings
+        if: (inputs.target || 'production') == 'production'
+        run: cp wrangler.production.jsonc wrangler.jsonc
       - name: Import candidate snapshot
         env:
           KOIOS_API_URL: https://api.koios.rest/api/v1

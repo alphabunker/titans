@@ -66,9 +66,28 @@ The original artwork remains available via its on-chain IPFS link.
    Pages Function reads the private bucket, caches successful responses on the
    edge, and sets an immutable browser cache header. While the upload is in
    progress, missing WebPs fall back to the original IPFS images.
-4. For other deployments, opt in by setting `TITANS_IMAGE_CACHE=enabled`
-   when building with an appropriate R2 binding. An empty setting uses IPFS
-   delivery directly.
+4. Both Pages builds enable the cache. Each project serves its own bucket.
+   Use `--bucket titans-images-production` with the uploader or backfill
+   controller to populate the live bucket. The default target is preview.
+
+### Run the backfill in batches
+
+Run the batch controller with an active Wrangler login. The offset counts
+unique artworks in snapshot order, starting at zero. Use the latest
+`Processing artworks` line to resume a stopped run. For example, if the
+range starts at artwork 576, resume with `--offset 575`.
+
+```sh
+node scripts/backfill-titan-images.mjs \
+  --input .data/titan-image-active-snapshot.json --offset 575
+```
+
+The controller processes up to 50 artworks at a time, uploads the WebPs,
+and waits three minutes between batches. On HTTP 429 it waits at least
+five minutes, then at least fifteen minutes on a repeat, honoring a longer
+`Retry-After` from the gateway. If the same artwork keeps getting throttled,
+it tests the next uncached artwork before continuing. It retries gaps after the
+main pass. Run only one controller for an output directory at a time.
 
 ## Validation
 
