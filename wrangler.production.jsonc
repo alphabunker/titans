@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "titans-production",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-10-17",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "titans-metadata-production",
+      "database_id": "a14c3085-279b-4851-8864-fe7a74ba75ae",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "SNAPSHOTS",
+      "bucket_name": "titans-snapshots-production"
+    },
+    {
+      "binding": "TITAN_IMAGES",
+      "bucket_name": "titans-images-production"
+    }
+  ]
+}
