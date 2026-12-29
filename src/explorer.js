@@ -30,10 +30,12 @@ export function traitOptionCounts(items) {
       counts[value] = (counts[value] ?? 0) + 1;
     }
   }
-  return Object.fromEntries(Object.entries(traits).map(([category, counts]) => [
-    category,
-    Object.fromEntries(Object.entries(counts).sort(([left], [right]) => left.localeCompare(right))),
-  ]));
+  return traits;
+}
+
+export function traitFilterOptions(counts) {
+  return Object.entries(counts).sort(([left, leftCount], [right, rightCount]) =>
+    leftCount - rightCount || left.localeCompare(right));
 }
 
 export function collectionSummary(items, collectionSize = 6500) {

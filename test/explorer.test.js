@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { collectionSummary, explore, traitOptionCounts, traitOptions } from '../src/explorer.js';
+import { collectionSummary, explore, traitFilterOptions, traitOptionCounts, traitOptions } from '../src/explorer.js';
 import { filterTraitCatalog, traitCatalog, traitCategories } from '../src/trait-catalog.js';
 
 const items = [
@@ -27,6 +27,13 @@ test('trait option counts reconcile to loaded metadata', () => {
   House: { 'House Of Magic': 1, 'House Of War': 2 },
   Class: { Military: 1, Mystic: 1, Royal: 1 },
  });
+});
+
+test('collection filters put the smallest counts first and break ties alphabetically', () => {
+ assert.deepEqual(traitFilterOptions({ Bear: 10, Zebra: 2, Atlas: 2, Titan: 1 }), [
+  ['Titan', 1], ['Atlas', 2], ['Zebra', 2], ['Bear', 10],
+ ]);
+ assert.deepEqual(traitFilterOptions({ '2': 40, '10': 3 }), [['10', 3], ['2', 40]]);
 });
 
 test('collection summary reports Titan share and represented classes', () => {
