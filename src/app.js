@@ -1,7 +1,7 @@
 import { buildOwnerAnalytics } from './analytics.js';
 import { portraitKey, selectCharacterPortraits } from './character-portraits.js';
 import { publicAnalyticsProvider, publicCollectionProvider, snapshotItems } from './data.js';
-import { explore, traitFilterOptions, traitOptionCounts } from './explorer.js';
+import { explore, traitFilterOptions, traitOptionCounts } from './explorer.js?v=9a3d05b';
 import { connectCip30Wallet, listCip30Wallets, lookupPortfolio } from './fortress-entry.js';
 import { createTitanImage, readMediaConfig } from './media.js';
 import { getCollectionTraitRanks } from './market.js';
