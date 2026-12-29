@@ -1,7 +1,7 @@
 import { buildOwnerAnalytics } from './analytics.js';
 import { portraitKey, selectCharacterPortraits } from './character-portraits.js';
 import { publicAnalyticsProvider, publicCollectionProvider, snapshotItems } from './data.js';
-import { explore, traitOptionCounts } from './explorer.js';
+import { explore, traitFilterOptions, traitOptionCounts } from './explorer.js';
 import { connectCip30Wallet, listCip30Wallets, lookupPortfolio } from './fortress-entry.js';
 import { createTitanImage, readMediaConfig } from './media.js';
 import { getCollectionTraitRanks } from './market.js';
@@ -609,7 +609,7 @@ function renderFilters() {
     const all = el('option', `All ${category.toLowerCase()}`);
     all.value = '';
     select.append(all);
-    for (const [value, count] of Object.entries(counts)) {
+    for (const [value, count] of traitFilterOptions(counts)) {
       const option = el('option', `${value} (${count.toLocaleString()})`);
       option.value = value;
       select.append(option);
